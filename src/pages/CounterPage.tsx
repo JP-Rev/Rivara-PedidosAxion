@@ -4,6 +4,7 @@ import { useProducts } from '../context/ProductContext';
 import { formatPrice } from '../utils/formatters';
 import { formatDate } from '../utils/formatters';
 import { Clock, ChevronDown, ChevronUp, Check, RefreshCw, XCircle, ShieldCheck, ShieldX, Edit2, Save, X, Printer, Plus, Minus, Calendar } from 'lucide-react';
+import { jsPDF } from 'jspdf';
 
 const CounterPage: React.FC = () => {
   const { orders: allOrders, markOrderAsProcessed, authorizeOrder, rejectOrder, updateOrder } = useOrder();
@@ -30,104 +31,66 @@ const CounterPage: React.FC = () => {
     return text.substring(0, maxLength - 1) + '>';
   };
 
-  const generateThermalTicket = (order: any) => {
-    // Función para centrar texto en 32 caracteres (ancho típico de impresora térmica)
-    const centerText = (text: string, width: number = 32) => {
-      const padding = Math.max(0, Math.floor((width - text.length) / 2));
-      return ' '.repeat(padding) + text;
-    };
-
-    // Función para justificar texto (izquierda y derecha)
-    const justifyText = (left: string, right: string, width: number = 32) => {
-      const totalPadding = width - left.length - right.length;
-      const padding = Math.max(1, totalPadding);
-      return left + ' '.repeat(padding) + right;
-    };
-
-    // Función para truncar texto si es muy largo
-    const truncateText = (text: string, maxLength: number) => {
-      return text.length > maxLength ? text.substring(0, maxLength - 1) + '>' : text;
-    };
-
-    // Generar el contenido del ticket
-    let ticketContent = '';
-    
-    // Header
-    ticketContent += centerText('AXION') + '\n';
-    ticketContent += '================================\n';
-    ticketContent += centerText(`MESA: ${truncateText(order.customerName, 20)}`) + '\n';
-    ticketContent += centerText(`FECHA: ${formatDate(order.timestamp)}`) + '\n';
-    ticketContent += '================================\n';
-    ticketContent += '\n';
-    
-    // Items
-    ticketContent += centerText('PEDIDO') + '\n';
-    ticketContent += '--------------------------------\n';
-    
-    order.items.forEach((item: any) => {
-      const itemLine = `${item.cantidad}x ${truncateText(item.descripcion, 20)}`;
-      const priceText = formatPrice(item.precio * item.cantidad);
-      
-      // Si la línea es muy larga, dividirla
-      if (itemLine.length + priceText.length > 30) {
-        ticketContent += itemLine + '\n';
-        ticketContent += justifyText('', priceText) + '\n';
-      } else {
-        ticketContent += justifyText(itemLine, priceText) + '\n';
-      }
+  const generateTicketPDF = (order: any) => {
+    const doc = new jsPDF({
+      unit: 'mm',
+      format: [80, 150]
     });
-    
-    // Total
-    ticketContent += '--------------------------------\n';
-    ticketContent += justifyText('TOTAL:', formatPrice(order.total)) + '\n';
-    ticketContent += '================================\n';
-    ticketContent += '\n';
-    ticketContent += centerText('¡Gracias por su compra!') + '\n';
-    ticketContent += '================================\n';
-    ticketContent += '\n';
-    ticketContent += '\n';
-    ticketContent += '\n'; // Líneas extra para corte de papel
 
-    // Crear ventana de impresión
-    const printWindow = window.open('', '_blank');
-    if (printWindow) {
-      printWindow.document.write(`
-        <html>
-          <head>
-            <title>Ticket - ${order.customerName}</title>
-            <style>
-              @media print {
-                @page {
-                  size: 80mm auto;
-                  margin: 0;
-                }
-                body {
-                  margin: 0;
-                  padding: 5mm;
-                }
-              }
-              body {
-                font-family: 'Courier New', monospace;
-                font-size: 12px;
-                line-height: 1.2;
-                white-space: pre-wrap;
-                margin: 0;
-                padding: 10px;
-                background: white;
-              }
-            </style>
-          </head>
-          <body>${ticketContent}</body>
-        </html>
-      `);
-      printWindow.document.close();
-      
-      // Esperar a que cargue y luego imprimir
-      printWindow.onload = () => {
-        printWindow.print();
-        printWindow.close();
-      };
-    }
+    // Configure font
+    doc.setFont('courier', 'normal');
+    doc.setFontSize(10);
+
+    // Header
+    const centerX = doc.internal.pageSize.width / 2;
+    doc.text('AXION', centerX, 10, { align: 'center' });
+    doc.text('*********************************', centerX, 15, { align: 'center' });
+    doc.text(`MESA: ${truncateText(order.customerName, 20)}`, centerX, 20, { align: 'center' });
+    doc.text(`FECHA: ${formatDate(order.timestamp)}`, centerX, 25, { align: 'center' });
+    doc.text('*********************************', centerX, 30, { align: 'center' });
+
+    // Items
+    let yPos = 40;
+    doc.text('PEDIDO', centerX, yPos, { align: 'center' });
+    yPos += 5;
+
+    order.items.forEach((item: any) => {
+      const fullText = `${item.cantidad}x ${item.descripcion}`;
+      const maxLength = 24;
+
+      let splitPos = fullText.lastIndexOf(' ', maxLength);
+      if (splitPos === -1) splitPos = maxLength;
+
+      const firstLine = fullText.substring(0, splitPos).trim();
+      const remainingText = fullText.length > splitPos ? fullText.substring(splitPos).trim() : '';
+      const wrappedLines = remainingText ? doc.splitTextToSize(remainingText, 65) : [];
+      const allLines = [firstLine, ...wrappedLines];
+
+      allLines.forEach((line, index) => {
+        const y = yPos + index * 5;
+        doc.text(line, 5, y);
+
+        if (index === 0) {
+          doc.text(formatPrice(item.precio * item.cantidad), 75, y, { align: 'right' });
+        }
+      });
+
+      yPos += allLines.length * 5;
+    });
+
+    // Total
+    yPos += 5;
+    doc.text('*********************************', centerX, yPos, { align: 'center' });
+    yPos += 5;
+    doc.text(`TOTAL: ${formatPrice(order.total)}`, 75, yPos, { align: 'right' });
+    yPos += 5;
+    doc.text('*********************************', centerX, yPos, { align: 'center' });
+    yPos += 5;
+    doc.text('¡Gracias por su compra!', centerX, yPos, { align: 'center' });
+    yPos += 5;
+    doc.text('*********************************', centerX, yPos, { align: 'center' });
+
+    window.open(doc.output('bloburl'), '_blank');
   };
 
   const handleRefresh = async () => {
@@ -487,7 +450,7 @@ const CounterPage: React.FC = () => {
                             <span>Procesar</span>
                           </button>
                           <button
-                            onClick={() => generateThermalTicket(order)}
+                            onClick={() => generateTicketPDF(order)}
                             className="flex-1 py-3 px-6 bg-gradient-to-r from-gray-500 to-gray-600 hover:from-gray-600 hover:to-gray-700 text-white rounded-xl transition-all duration-200 flex items-center justify-center gap-2 font-semibold shadow-lg hover:shadow-xl transform hover:-translate-y-0.5"
                           >
                             <Printer size={18} />
