@@ -72,9 +72,9 @@ const CounterPage: React.FC = () => {
 
     order.items.forEach((item: any) => {
       const fullText = `${item.cantidad}x ${item.descripcion}`;
-      const maxWidth = 50; // Reducir ancho para dar más espacio al precio
+      const maxWidth = 35; // Reducir significativamente el ancho para tickets de 80mm
 
-      // Usar splitTextToSize con ancho reducido para evitar superposición
+      // Usar splitTextToSize con ancho muy reducido para evitar superposición
       const wrappedLines = doc.splitTextToSize(fullText, maxWidth);
 
       wrappedLines.forEach((line: string, index: number) => {
@@ -87,11 +87,11 @@ const CounterPage: React.FC = () => {
           doc.internal.pageSize.height = newHeight;
         }
         
-        doc.text(line, 3, y); // Mover texto más a la izquierda
+        doc.text(line, 2, y); // Mover texto aún más a la izquierda
 
         // Solo mostrar el precio en la primera línea del item
         if (index === 0) {
-          doc.text(formatPrice(item.precio * item.cantidad), 77, y, { align: 'right' }); // Mover precio más a la derecha
+          doc.text(formatPrice(item.precio * item.cantidad), 78, y, { align: 'right' }); // Posición fija para el precio
         }
       });
 
