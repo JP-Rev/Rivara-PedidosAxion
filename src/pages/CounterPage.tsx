@@ -72,10 +72,10 @@ const CounterPage: React.FC = () => {
 
     order.items.forEach((item: any) => {
       const fullText = `${item.cantidad}x ${item.descripcion}`;
-      const maxLength = 24;
+      const maxWidth = 50; // Reducir ancho para dar más espacio al precio
 
-      // Usar splitTextToSize para un mejor manejo del texto
-      const wrappedLines = doc.splitTextToSize(fullText, 65);
+      // Usar splitTextToSize con ancho reducido para evitar superposición
+      const wrappedLines = doc.splitTextToSize(fullText, maxWidth);
 
       wrappedLines.forEach((line: string, index: number) => {
         const y = yPos + index * 5;
@@ -87,11 +87,11 @@ const CounterPage: React.FC = () => {
           doc.internal.pageSize.height = newHeight;
         }
         
-        doc.text(line, 5, y);
+        doc.text(line, 3, y); // Mover texto más a la izquierda
 
         // Solo mostrar el precio en la primera línea del item
         if (index === 0) {
-          doc.text(formatPrice(item.precio * item.cantidad), 75, y, { align: 'right' });
+          doc.text(formatPrice(item.precio * item.cantidad), 77, y, { align: 'right' }); // Mover precio más a la derecha
         }
       });
 
