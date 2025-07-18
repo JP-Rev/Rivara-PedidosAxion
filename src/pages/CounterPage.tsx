@@ -72,7 +72,7 @@ const CounterPage: React.FC = () => {
 
     order.items.forEach((item: any) => {
       const fullText = `${item.cantidad}x ${item.descripcion}`;
-      const maxWidth = 45; // Reducir significativamente el ancho para tickets de 80mm
+      const maxWidth = 50; // Reducir significativamente el ancho para tickets de 80mm
 
       // Usar splitTextToSize con ancho muy reducido para evitar superposición
       const wrappedLines = doc.splitTextToSize(fullText, maxWidth);
