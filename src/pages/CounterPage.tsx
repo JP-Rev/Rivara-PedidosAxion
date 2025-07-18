@@ -32,9 +32,25 @@ const CounterPage: React.FC = () => {
   };
 
   const generateTicketPDF = (order: any) => {
+    // Calcular altura dinámica basada en el contenido
+    const baseHeight = 80; // Altura base para header y footer
+    const itemHeight = 8; // Altura aproximada por item (considerando wrapping)
+    const maxItemsPerLine = 1; // Cada item ocupa al menos una línea
+    
+    // Calcular líneas adicionales por wrapping de texto largo
+    const totalItemLines = order.items.reduce((total: number, item: any) => {
+      const fullText = `${item.cantidad}x ${item.descripcion}`;
+      const maxLength = 24;
+      const lines = Math.ceil(fullText.length / maxLength);
+      return total + Math.max(1, lines);
+    }, 0);
+    
+    const calculatedHeight = baseHeight + (totalItemLines * itemHeight);
+    const finalHeight = Math.max(150, calculatedHeight); // Mínimo 150mm
+    
     const doc = new jsPDF({
       unit: 'mm',
-      format: [80, 150]
+      format: [80, finalHeight]
     });
 
     // Configure font
@@ -58,28 +74,39 @@ const CounterPage: React.FC = () => {
       const fullText = `${item.cantidad}x ${item.descripcion}`;
       const maxLength = 24;
 
-      let splitPos = fullText.lastIndexOf(' ', maxLength);
-      if (splitPos === -1) splitPos = maxLength;
+      // Usar splitTextToSize para un mejor manejo del texto
+      const wrappedLines = doc.splitTextToSize(fullText, 65);
 
-      const firstLine = fullText.substring(0, splitPos).trim();
-      const remainingText = fullText.length > splitPos ? fullText.substring(splitPos).trim() : '';
-      const wrappedLines = remainingText ? doc.splitTextToSize(remainingText, 65) : [];
-      const allLines = [firstLine, ...wrappedLines];
-
-      allLines.forEach((line, index) => {
+      wrappedLines.forEach((line: string, index: number) => {
         const y = yPos + index * 5;
+        
+        // Verificar si necesitamos más espacio en la página
+        if (y > doc.internal.pageSize.height - 30) {
+          // Si nos quedamos sin espacio, extender la página
+          const newHeight = doc.internal.pageSize.height + 50;
+          doc.internal.pageSize.height = newHeight;
+        }
+        
         doc.text(line, 5, y);
 
+        // Solo mostrar el precio en la primera línea del item
         if (index === 0) {
           doc.text(formatPrice(item.precio * item.cantidad), 75, y, { align: 'right' });
         }
       });
 
-      yPos += allLines.length * 5;
+      yPos += wrappedLines.length * 5;
     });
 
     // Total
     yPos += 5;
+    
+    // Asegurar espacio para el footer
+    const footerSpace = 25;
+    if (yPos + footerSpace > doc.internal.pageSize.height) {
+      doc.internal.pageSize.height = yPos + footerSpace;
+    }
+    
     doc.text('*********************************', centerX, yPos, { align: 'center' });
     yPos += 5;
     doc.text(`TOTAL: ${formatPrice(order.total)}`, 75, yPos, { align: 'right' });
