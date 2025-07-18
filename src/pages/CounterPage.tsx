@@ -177,6 +177,22 @@ const CounterPage: React.FC = () => {
     }).length;
   };
 
+  const getStatusBadge = (status: string) => {
+    const statusConfig = {
+      pending: { bg: 'bg-yellow-100', text: 'text-yellow-800', label: 'Pendiente' },
+      authorized: { bg: 'bg-green-100', text: 'text-green-800', label: 'Autorizado' },
+      rejected: { bg: 'bg-red-100', text: 'text-red-800', label: 'Rechazado' }
+    };
+    
+    const config = statusConfig[status as keyof typeof statusConfig] || statusConfig.pending;
+    
+    return (
+      <span className={`px-2 py-1 rounded-full text-xs font-medium ${config.bg} ${config.text}`}>
+        {config.label}
+      </span>
+    );
+  };
+
   if (orders.length === 0) {
     return (
       <div className="text-center py-12">
@@ -282,7 +298,7 @@ const CounterPage: React.FC = () => {
       </div>
       
       {/* Filtros de fecha */}
-      <div className="bg-white rounded-lg shadow-sm p-4 mb-6 max-w-2xl mx-auto">
+      <div className="bg-white rounded-lg shadow-sm p-4 mb-6">
         <div className="flex items-center gap-4 mb-4">
           <Calendar size={20} className="text-gray-500" />
           <span className="font-medium text-gray-700">Filtrar por fecha:</span>
@@ -332,166 +348,242 @@ const CounterPage: React.FC = () => {
         </div>
       </div>
       
-      <div className="space-y-4 max-w-2xl mx-auto">
-        {orders.map((order) => (
-          <div key={order.id} className="bg-white rounded-xl shadow-lg border border-gray-200 overflow-hidden hover:shadow-xl transition-all duration-200 transform hover:-translate-y-1">
-            <div className="p-4 border-b border-gray-100">
-              <div className="flex items-center justify-between mb-3">
-                <div className="flex items-center gap-3">
-                  <div className="w-3 h-3 rounded-full bg-gradient-to-r from-primary to-accent"></div>
-                  <span className="text-xl font-bold text-gray-800">{order.customerName}</span>
-                </div>
-                <span className="text-xl font-bold text-primary bg-primary/10 px-3 py-1 rounded-full">{formatPrice(order.total)}</span>
-              </div>
-              
-              <div className="flex flex-wrap gap-3 text-sm mb-4">
-                <span className="px-4 py-2 bg-gradient-to-r from-gray-100 to-gray-50 rounded-full text-gray-700 font-medium border border-gray-200">
-                  {new Intl.DateTimeFormat('es-AR', {
-                    hour: '2-digit',
-                    minute: '2-digit',
-                    hour12: false
-                  }).format(order.timestamp)}
-                </span>
-                <span className="px-4 py-2 bg-gradient-to-r from-primary/10 to-primary/5 rounded-full text-primary font-medium border border-primary/20">
-                  {order.paymentMethod || 'Efectivo'}
-                </span>
-                <span className={`px-3 py-1 rounded-full ${
-                  order.authorizationStatus === 'pending' ? 'bg-gradient-to-r from-yellow-100 to-yellow-50 text-yellow-800 border border-yellow-200 font-semibold' :
-                  order.authorizationStatus === 'authorized' ? 'bg-gradient-to-r from-green-100 to-green-50 text-green-800 border border-green-200 font-semibold' :
-                  'bg-gradient-to-r from-red-100 to-red-50 text-red-800 border border-red-200 font-semibold'
-                }`}>
-                  {order.authorizationStatus === 'pending' ? 'Pendiente' :
-                   order.authorizationStatus === 'authorized' ? 'Autorizado' : 'Rechazado'}
-                </span>
-              </div>
-
-              <button
-                onClick={() => setSelectedOrder(selectedOrder === order.id ? null : order.id)}
-                className="w-full text-left flex items-center justify-between text-gray-600 hover:text-primary transition-colors duration-200 font-medium"
-              >
-                <span>Ver detalles</span>
-                <div className="flex items-center gap-2">
-                  <span className="text-xs text-gray-400">{order.items.length} productos</span>
-                  {selectedOrder === order.id ? <ChevronUp size={20} className="text-primary" /> : <ChevronDown size={20} />}
-                </div>
-              </button>
-            </div>
-            
-            {selectedOrder === order.id && (
-              <div className="p-6 bg-gradient-to-br from-gray-50 to-gray-100/50">
-                <div className="space-y-4">
-                  {editingOrder === order.id ? (
-                    editedItems.map((item: any, index: number) => (
-                      <div key={item.codigo} className="flex items-center justify-between bg-white p-4 rounded-xl shadow-sm border border-gray-200 hover:shadow-md transition-shadow">
-                        <div className="flex-1">
-                          <div className="font-semibold text-gray-800">{item.descripcion}</div>
-                          <div className="text-sm text-primary font-medium">{formatPrice(item.precio)}</div>
-                        </div>
-                        <div className="flex items-center gap-3 bg-gray-50 rounded-lg p-1">
-                          <button
-                            onClick={() => updateItemQuantity(index, item.cantidad - 1)}
-                            className="p-2 rounded-lg hover:bg-white hover:shadow-sm transition-all"
-                          >
-                            <Minus size={16} className="text-red-500" />
-                          </button>
-                          <span className="w-8 text-center font-bold text-gray-800">{item.cantidad}</span>
-                          <button
-                            onClick={() => updateItemQuantity(index, item.cantidad + 1)}
-                            className="p-2 rounded-lg hover:bg-white hover:shadow-sm transition-all"
-                          >
-                            <Plus size={16} className="text-green-500" />
-                          </button>
+      {/* Tabla de órdenes */}
+      <div className="bg-white rounded-lg shadow-sm overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full">
+            <thead className="bg-gray-50 border-b border-gray-200">
+              <tr>
+                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Cliente
+                </th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Hora
+                </th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Pago
+                </th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Estado
+                </th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Total
+                </th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Items
+                </th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Acciones
+                </th>
+              </tr>
+            </thead>
+            <tbody className="bg-white divide-y divide-gray-200">
+              {orders.map((order) => (
+                <React.Fragment key={order.id}>
+                  <tr className="hover:bg-gray-50 transition-colors">
+                    <td className="px-4 py-4 whitespace-nowrap">
+                      <div className="flex items-center">
+                        <div className="w-2 h-2 rounded-full bg-primary mr-3"></div>
+                        <div className="text-sm font-medium text-gray-900">
+                          {order.customerName}
                         </div>
                       </div>
-                    ))
-                  ) : (
-                    order.items.map(item => (
-                      <div key={item.codigo} className="flex items-center justify-between bg-white p-4 rounded-xl shadow-sm border border-gray-200 hover:shadow-md transition-shadow">
-                        <div className="flex-1">
-                          <div className="font-semibold text-gray-800">{item.descripcion}</div>
-                          <div className="text-sm text-primary font-medium">{formatPrice(item.precio)}</div>
-                        </div>
-                        <div className="bg-gradient-to-r from-primary/20 to-primary/10 text-primary px-4 py-2 rounded-full text-sm font-bold border border-primary/20">
-                          {item.cantidad}x
-                        </div>
-                      </div>
-                    ))
-                  )}
-                </div>
-                
-                <div className="mt-6 space-y-3">
-                  {editingOrder === order.id ? (
-                    <div className="flex gap-3">
-                      <button
-                        onClick={() => saveChanges(order.id)}
-                        className="flex-1 py-3 px-6 bg-gradient-to-r from-green-500 to-green-600 hover:from-green-600 hover:to-green-700 text-white rounded-xl transition-all duration-200 flex items-center justify-center gap-2 font-semibold shadow-lg hover:shadow-xl transform hover:-translate-y-0.5"
-                      >
-                        <Save size={18} />
-                        <span>Guardar</span>
-                      </button>
-                      <button
-                        onClick={cancelEditing}
-                        className="flex-1 py-3 px-6 bg-gradient-to-r from-gray-500 to-gray-600 hover:from-gray-600 hover:to-gray-700 text-white rounded-xl transition-all duration-200 flex items-center justify-center gap-2 font-semibold shadow-lg hover:shadow-xl transform hover:-translate-y-0.5"
-                      >
-                        <X size={18} />
-                        <span>Cancelar</span>
-                      </button>
-                    </div>
-                  ) : (
-                    <>
-                      {order.authorizationStatus === 'pending' && (
-                        <>
-                          <button
-                            onClick={() => startEditing(order)}
-                            className="w-full py-3 px-6 bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white rounded-xl transition-all duration-200 flex items-center justify-center gap-2 font-semibold shadow-lg hover:shadow-xl transform hover:-translate-y-0.5"
-                          >
-                            <Edit2 size={18} />
-                            <span>Editar</span>
-                          </button>
-                          <div className="flex gap-3">
-                            <button 
+                    </td>
+                    <td className="px-4 py-4 whitespace-nowrap text-sm text-gray-500">
+                      {new Intl.DateTimeFormat('es-AR', {
+                        hour: '2-digit',
+                        minute: '2-digit',
+                        hour12: false
+                      }).format(order.timestamp)}
+                    </td>
+                    <td className="px-4 py-4 whitespace-nowrap text-sm text-gray-500">
+                      {order.paymentMethod || 'Efectivo'}
+                    </td>
+                    <td className="px-4 py-4 whitespace-nowrap">
+                      {getStatusBadge(order.authorizationStatus)}
+                    </td>
+                    <td className="px-4 py-4 whitespace-nowrap text-sm font-semibold text-primary">
+                      {formatPrice(order.total)}
+                    </td>
+                    <td className="px-4 py-4 whitespace-nowrap text-sm text-gray-500">
+                      {order.items.length} productos
+                    </td>
+                    <td className="px-4 py-4 whitespace-nowrap text-sm font-medium">
+                      <div className="flex items-center gap-2">
+                        <button
+                          onClick={() => setSelectedOrder(selectedOrder === order.id ? null : order.id)}
+                          className="text-primary hover:text-primary-dark transition-colors"
+                        >
+                          {selectedOrder === order.id ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
+                        </button>
+                        
+                        {order.authorizationStatus === 'pending' && (
+                          <>
+                            <button
                               onClick={() => authorizeOrder(order.id)}
-                              className="flex-1 py-3 px-6 bg-gradient-to-r from-green-500 to-green-600 hover:from-green-600 hover:to-green-700 text-white rounded-xl transition-all duration-200 flex items-center justify-center gap-2 font-semibold shadow-lg hover:shadow-xl transform hover:-translate-y-0.5"
+                              className="text-green-600 hover:text-green-700 transition-colors"
+                              title="Autorizar"
                             >
                               <ShieldCheck size={18} />
-                              <span>Autorizar</span>
                             </button>
-                            <button 
+                            <button
                               onClick={() => rejectOrder(order.id)}
-                              className="flex-1 py-3 px-6 bg-gradient-to-r from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 text-white rounded-xl transition-all duration-200 flex items-center justify-center gap-2 font-semibold shadow-lg hover:shadow-xl transform hover:-translate-y-0.5"
+                              className="text-red-600 hover:text-red-700 transition-colors"
+                              title="Rechazar"
                             >
                               <ShieldX size={18} />
-                              <span>Rechazar</span>
                             </button>
+                            <button
+                              onClick={() => startEditing(order)}
+                              className="text-blue-600 hover:text-blue-700 transition-colors"
+                              title="Editar"
+                            >
+                              <Edit2 size={18} />
+                            </button>
+                          </>
+                        )}
+                        
+                        {order.authorizationStatus === 'authorized' && (
+                          <>
+                            <button
+                              onClick={() => rejectOrder(order.id)}
+                              className="text-red-600 hover:text-red-700 transition-colors"
+                              title="Rechazar"
+                            >
+                              <ShieldX size={18} />
+                            </button>
+                            <button
+                              onClick={() => markOrderAsProcessed(order.id)}
+                              className="text-primary hover:text-primary-dark transition-colors"
+                              title="Procesar"
+                            >
+                              <Check size={18} />
+                            </button>
+                            <button
+                              onClick={() => generateTicketPDF(order)}
+                              className="text-gray-600 hover:text-gray-700 transition-colors"
+                              title="Imprimir"
+                            >
+                              <Printer size={18} />
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                  
+                  {/* Fila expandible con detalles */}
+                  {selectedOrder === order.id && (
+                    <tr>
+                      <td colSpan={7} className="px-4 py-4 bg-gray-50">
+                        <div className="bg-white rounded-lg overflow-hidden">
+                          <div className="px-4 py-3 bg-gray-100 border-b">
+                            <h4 className="font-medium text-gray-800">Detalles del pedido</h4>
                           </div>
-                        </>
-                      )}
-                      
-                      {order.authorizationStatus === 'authorized' && (
-                        <div className="flex gap-3">
-                          <button 
-                            onClick={() => markOrderAsProcessed(order.id)}
-                            className="flex-1 py-3 px-6 bg-gradient-to-r from-primary to-primary-dark hover:from-primary-dark hover:to-primary text-white rounded-xl transition-all duration-200 flex items-center justify-center gap-2 font-semibold shadow-lg hover:shadow-xl transform hover:-translate-y-0.5"
-                          >
-                            <Check size={18} />
-                            <span>Procesar</span>
-                          </button>
-                          <button
-                            onClick={() => generateTicketPDF(order)}
-                            className="flex-1 py-3 px-6 bg-gradient-to-r from-gray-500 to-gray-600 hover:from-gray-600 hover:to-gray-700 text-white rounded-xl transition-all duration-200 flex items-center justify-center gap-2 font-semibold shadow-lg hover:shadow-xl transform hover:-translate-y-0.5"
-                          >
-                            <Printer size={18} />
-                            <span>Imprimir</span>
-                          </button>
+                          
+                          {editingOrder === order.id ? (
+                            <div className="p-4">
+                              <div className="overflow-x-auto">
+                                <table className="w-full">
+                                  <thead className="bg-gray-50">
+                                    <tr>
+                                      <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Código</th>
+                                      <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Descripción</th>
+                                      <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Precio Unit.</th>
+                                      <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Cantidad</th>
+                                      <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Subtotal</th>
+                                    </tr>
+                                  </thead>
+                                  <tbody className="divide-y divide-gray-200">
+                                    {editedItems.map((item: any, index: number) => (
+                                      <tr key={item.codigo} className="hover:bg-gray-50">
+                                        <td className="px-4 py-3 text-sm text-gray-500">{item.codigo}</td>
+                                        <td className="px-4 py-3 text-sm font-medium text-gray-800">{item.descripcion}</td>
+                                        <td className="px-4 py-3 text-sm text-primary font-medium">{formatPrice(item.precio)}</td>
+                                        <td className="px-4 py-3">
+                                          <div className="flex items-center bg-gray-100 rounded-lg w-fit">
+                                            <button
+                                              onClick={() => updateItemQuantity(index, item.cantidad - 1)}
+                                              className="p-2 hover:bg-gray-200 rounded-l-lg transition-colors"
+                                            >
+                                              <Minus size={16} className="text-red-500" />
+                                            </button>
+                                            <span className="w-12 text-center font-medium">{item.cantidad}</span>
+                                            <button
+                                              onClick={() => updateItemQuantity(index, item.cantidad + 1)}
+                                              className="p-2 hover:bg-gray-200 rounded-r-lg transition-colors"
+                                            >
+                                              <Plus size={16} className="text-green-500" />
+                                            </button>
+                                          </div>
+                                        </td>
+                                        <td className="px-4 py-3 text-sm font-semibold text-primary">
+                                          {formatPrice(item.precio * item.cantidad)}
+                                        </td>
+                                      </tr>
+                                    ))}
+                                  </tbody>
+                                </table>
+                              </div>
+                              
+                              <div className="flex gap-3 pt-4 border-t mt-4">
+                                <button
+                                  onClick={() => saveChanges(order.id)}
+                                  className="flex items-center gap-2 px-4 py-2 bg-green-500 hover:bg-green-600 text-white rounded-lg transition-colors"
+                                >
+                                  <Save size={16} />
+                                  <span>Guardar</span>
+                                </button>
+                                <button
+                                  onClick={cancelEditing}
+                                  className="flex items-center gap-2 px-4 py-2 bg-gray-500 hover:bg-gray-600 text-white rounded-lg transition-colors"
+                                >
+                                  <X size={16} />
+                                  <span>Cancelar</span>
+                                </button>
+                              </div>
+                            </div>
+                          ) : (
+                            <div className="overflow-x-auto">
+                              <table className="w-full">
+                                <thead className="bg-gray-50">
+                                  <tr>
+                                    <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Código</th>
+                                    <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Descripción</th>
+                                    <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Precio Unit.</th>
+                                    <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Cantidad</th>
+                                    <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Subtotal</th>
+                                  </tr>
+                                </thead>
+                                <tbody className="divide-y divide-gray-200">
+                                  {order.items.map(item => (
+                                    <tr key={item.codigo} className="hover:bg-gray-50">
+                                      <td className="px-4 py-3 text-sm text-gray-500">{item.codigo}</td>
+                                      <td className="px-4 py-3 text-sm font-medium text-gray-800">{item.descripcion}</td>
+                                      <td className="px-4 py-3 text-sm text-primary font-medium">{formatPrice(item.precio)}</td>
+                                      <td className="px-4 py-3">
+                                        <span className="bg-primary/10 text-primary px-3 py-1 rounded-full text-sm font-medium">
+                                          {item.cantidad}
+                                        </span>
+                                      </td>
+                                      <td className="px-4 py-3 text-sm font-semibold text-primary">
+                                        {formatPrice(item.precio * item.cantidad)}
+                                      </td>
+                                    </tr>
+                                  ))}
+                                </tbody>
+                              </table>
+                            </div>
+                          )}
                         </div>
-                      )}
-                    </>
+                      </td>
+                    </tr>
                   )}
-                </div>
-              </div>
-            )}
-          </div>
-        ))}
+                </React.Fragment>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
   );
