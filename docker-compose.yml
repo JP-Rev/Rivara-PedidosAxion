@@ -1,0 +1,9 @@
+version: "3.3"
+services:
+  pedidosaxion:
+    build: .
+    container_name: web_pedidosaxion
+    restart: always
+    ports:
+      - "3002:80"  # O podés usar el 80:80 directamente si no hay conflicto
+
