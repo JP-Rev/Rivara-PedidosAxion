@@ -35,10 +35,6 @@ def _layout(titulo: str, cuerpo_html: str, boton: tuple[str, str] | None = None,
              text-decoration:none;font-weight:600;font-size:16px;padding:14px 32px;border-radius:8px">
             {html.escape(texto)}
           </a>
-        </td></tr>
-        <tr><td style="padding:0 32px 24px;font-size:12px;color:#6b7280;line-height:1.5">
-          Si el botón no funciona, copiá este enlace en tu navegador:<br>
-          <a href="{html.escape(url)}" style="color:{PRIMARY};word-break:break-all">{html.escape(url)}</a>
         </td></tr>"""
 
     return f"""<!doctype html>
