@@ -1,9 +1,13 @@
 version: "3.3"
 services:
   pedidosaxion:
-    build: .
+    build:
+      context: .
+      args:
+        # Se toman del archivo .env ubicado junto a este docker-compose.yml (no se sube a GitHub)
+        VITE_SUPABASE_URL: ${VITE_SUPABASE_URL}
+        VITE_SUPABASE_ANON_KEY: ${VITE_SUPABASE_ANON_KEY}
     container_name: web_pedidosaxion
     restart: always
     ports:
-      - "3002:80"  # O podés usar el 80:80 directamente si no hay conflicto
-
+      - "1013:80"
