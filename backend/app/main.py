@@ -5,8 +5,11 @@ from datetime import datetime, timezone
 from typing import List, Literal, Optional
 
 from fastapi import Depends, FastAPI, HTTPException, Query
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
+from .admin import router as admin_router
+from .catalogo import precios_reales
+from .catalogo import router as catalogo_router
 from .auth import current_user, require_admin
 from .auth import router as auth_router
 from .db import get_conn, init_db
@@ -16,6 +19,8 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name
 # docs desactivadas: la API es publica a traves de nginx
 app = FastAPI(title="Pedidos Axion API", root_path="/api", docs_url=None, redoc_url=None, openapi_url=None)
 app.include_router(auth_router)
+app.include_router(admin_router)
+app.include_router(catalogo_router)
 
 Status = Literal["pending", "processed"]
 AuthStatus = Literal["pending", "authorized", "rejected"]
@@ -24,17 +29,17 @@ AuthStatus = Literal["pending", "authorized", "rejected"]
 class OrderItem(BaseModel):
     codigo: str
     descripcion: str
-    precio: float
-    cantidad: float
-    subtotal: float
+    precio: float = 0          # se ignora: el servidor usa el precio del catalogo
+    cantidad: int
+    subtotal: float = 0
 
 
 class OrderCreate(BaseModel):
-    customer_name: str
-    payment_method: str
-    total: float
+    customer_name: str = Field(min_length=1, max_length=60)
+    payment_method: str = Field(min_length=1, max_length=40)
+    total: float = 0               # se ignora: lo recalcula el servidor
     items: List[OrderItem]
-    observations: Optional[str] = ""
+    observations: Optional[str] = Field(default="", max_length=500)
 
 
 class OrderUpdate(BaseModel):
@@ -84,6 +89,7 @@ def list_orders(status: Optional[Status] = Query(None), _admin: dict = Depends(r
 def create_order(order: OrderCreate, user: dict = Depends(current_user)):
     order_id = str(uuid.uuid4())
     with get_conn() as conn:
+        items, total = precios_reales(conn, [i.model_dump() for i in order.items], solo_pedibles=True)
         conn.execute(
             """INSERT INTO orders (id, customer_name, payment_method, total, items,
                                    created_at, status, authorization_status, observations, user_id)
@@ -92,8 +98,8 @@ def create_order(order: OrderCreate, user: dict = Depends(current_user)):
                 order_id,
                 order.customer_name,
                 order.payment_method or "Efectivo",
-                order.total,
-                json.dumps([i.model_dump() for i in order.items], ensure_ascii=False),
+                total,
+                json.dumps(items, ensure_ascii=False),
                 now_iso(),
                 order.observations or "",
                 user["id"],
@@ -108,11 +114,13 @@ def update_order(order_id: str, changes: OrderUpdate, _admin: dict = Depends(req
     data = changes.model_dump(exclude_unset=True)
     if not data:
         raise HTTPException(400, "Sin campos para actualizar")
-    if "items" in data:
-        data["items"] = json.dumps(data["items"], ensure_ascii=False)
-    # Las claves vienen del modelo Pydantic (lista cerrada), no del cliente: seguro para el SQL
-    sets = ", ".join(f"{k} = ?" for k in data)
     with get_conn() as conn:
+        if "items" in data:
+            items, total = precios_reales(conn, data["items"])
+            data["items"] = json.dumps(items, ensure_ascii=False)
+            data["total"] = total
+        # Las claves vienen del modelo Pydantic (lista cerrada), no del cliente: seguro para el SQL
+        sets = ", ".join(f"{k} = ?" for k in data)
         cur = conn.execute(f"UPDATE orders SET {sets} WHERE id = ?", (*data.values(), order_id))
         if cur.rowcount == 0:
             raise HTTPException(404, "Pedido no encontrado")

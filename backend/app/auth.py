@@ -94,6 +94,19 @@ def _start_session(response: Response, user_id: int) -> None:
                         samesite="lax", secure=COOKIE_SECURE, path="/")
 
 
+def crear_token_reset(conn, user_id: int) -> str:
+    """Crea un enlace de recuperacion nuevo e invalida los anteriores sin usar."""
+    token = new_token()
+    now = utcnow()
+    conn.execute("UPDATE password_resets SET used_at = ? WHERE user_id = ? AND used_at IS NULL",
+                 (now.isoformat(), user_id))
+    conn.execute(
+        "INSERT INTO password_resets (token_hash, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)",
+        (token_hash(token), user_id, now.isoformat(), (now + timedelta(minutes=RESET_MINUTES)).isoformat()),
+    )
+    return token
+
+
 # ---------- dependencias para proteger rutas ----------
 
 def current_user(pa_session: Optional[str] = Cookie(default=None)) -> dict:
@@ -177,16 +190,7 @@ def forgot(data: ForgotIn, request: Request, bg: BackgroundTasks):
         row = conn.execute("SELECT * FROM users WHERE email = ?", (data.email,)).fetchone()
         if not row:
             return respuesta
-        token = new_token()
-        now = utcnow()
-        # Invalida enlaces anteriores sin usar: solo vale el ultimo
-        conn.execute("UPDATE password_resets SET used_at = ? WHERE user_id = ? AND used_at IS NULL",
-                     (now.isoformat(), row["id"]))
-        conn.execute(
-            "INSERT INTO password_resets (token_hash, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)",
-            (token_hash(token), row["id"], now.isoformat(),
-             (now + timedelta(minutes=RESET_MINUTES)).isoformat()),
-        )
+        token = crear_token_reset(conn, row["id"])
     bg.add_task(mailer.enviar_recuperacion, row["email"], row["name"], token, RESET_MINUTES)
     return respuesta
 

@@ -41,7 +41,35 @@ CREATE TABLE IF NOT EXISTS password_resets (
     expires_at TEXT NOT NULL,
     used_at    TEXT
 );
+
+CREATE TABLE IF NOT EXISTS products (
+    codigo      TEXT PRIMARY KEY,
+    descripcion TEXT NOT NULL,
+    precio      REAL NOT NULL,
+    impuestos   REAL NOT NULL DEFAULT 0,
+    rubro       TEXT NOT NULL,                       -- tal como viene en el PDF (BEBIDAS)
+    familia     TEXT NOT NULL DEFAULT '',            -- idem (AGUA MINERAL)
+    orden       INTEGER NOT NULL DEFAULT 0,          -- posicion en el PDF
+    updated_at  TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_products_rubro ON products(rubro);
+
+-- Productos que el admin oculta (se conservan entre importaciones: van por codigo)
+CREATE TABLE IF NOT EXISTS hidden_products (codigo TEXT PRIMARY KEY);
+
+-- Que rubros aparecen en "Pedido" (si no hay fila, aparece)
+CREATE TABLE IF NOT EXISTS category_settings (rubro TEXT PRIMARY KEY, pedido INTEGER NOT NULL);
+
+CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT);
+
+CREATE TABLE IF NOT EXISTS product_images (
+    codigo     TEXT PRIMARY KEY,                     -- codigo del producto (Google Sheets)
+    filename   TEXT NOT NULL,                        -- archivo dentro de IMAGES_DIR
+    updated_at TEXT NOT NULL
+);
 """
+
+IMAGES_DIR = os.path.join(os.path.dirname(DB_PATH) or ".", "imagenes")
 
 
 def _migrate(conn: sqlite3.Connection) -> None:
@@ -53,6 +81,7 @@ def _migrate(conn: sqlite3.Connection) -> None:
 
 def init_db() -> None:
     os.makedirs(os.path.dirname(DB_PATH) or ".", exist_ok=True)
+    os.makedirs(IMAGES_DIR, exist_ok=True)
     with get_conn() as conn:
         conn.execute("PRAGMA journal_mode=WAL")
         conn.executescript(SCHEMA)
