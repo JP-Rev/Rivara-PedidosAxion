@@ -1,83 +1,71 @@
 import React, { useState } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { LogIn } from 'lucide-react';
+import { homeFor, useAuth } from '../context/AuthContext';
+import AuthCard, { buttonClass, ErrorBox, Field, inputClass } from '../components/AuthCard';
 
 const LoginPage: React.FC = () => {
-  const [username, setUsername] = useState('');
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+  const [sending, setSending] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
-  const auth = useAuth();
+  const { user, login } = useAuth();
 
-  const from = location.state?.from?.pathname || '/counter';
+  if (user) return <Navigate to={homeFor(user)} replace />;
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const success = auth.login(username, password);
-    
-    if (success) {
-      navigate(from, { replace: true });
-    } else {
-      setError('Usuario o contraseña incorrectos');
+    setError('');
+    setSending(true);
+    try {
+      const u = await login(email, password);
+      // Vuelve a la pantalla que pidio, solo si corresponde a su rol
+      const from: string | undefined = location.state?.from?.pathname;
+      const adminPaths = ['/counter', '/processed'];
+      const allowed = from && (u.role === 'admin') === adminPaths.includes(from);
+      navigate(allowed ? from! : homeFor(u), { replace: true });
+    } catch (err: any) {
+      setError(err.message);
+    } finally {
+      setSending(false);
     }
   };
 
   return (
-    <div className="min-h-[80vh] flex items-center justify-center">
-      <div className="bg-white p-8 rounded-lg shadow-md w-full max-w-md">
-        <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-primary/10 mb-4">
-            <LogIn size={32} className="text-primary" />
-          </div>
-          <h1 className="text-2xl font-bold text-gray-800">Acceso al Mostrador</h1>
+    <AuthCard icon={<LogIn size={32} />} title="Ingresá a tu cuenta" subtitle="Para hacer tu pedido y ver los precios">
+      <form onSubmit={handleSubmit} className="space-y-5">
+        <ErrorBox message={error} />
+
+        <Field id="email" label="Email">
+          <input type="email" id="email" autoComplete="email" value={email}
+            onChange={(e) => setEmail(e.target.value)} className={inputClass} required />
+        </Field>
+
+        <Field id="password" label="Contraseña">
+          <input type="password" id="password" autoComplete="current-password" value={password}
+            onChange={(e) => setPassword(e.target.value)} className={inputClass} required />
+        </Field>
+
+        <div className="text-right -mt-2">
+          <Link to="/recuperar" className="text-sm text-primary hover:text-accent">
+            ¿Olvidaste tu usuario o contraseña?
+          </Link>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-6">
-          {error && (
-            <div className="bg-red-50 text-red-500 p-3 rounded-md text-sm">
-              {error}
-            </div>
-          )}
+        <button type="submit" disabled={sending} className={buttonClass}>
+          {sending ? 'Ingresando…' : 'Ingresar'}
+        </button>
+      </form>
 
-          <div>
-            <label htmlFor="username" className="block text-sm font-medium text-gray-700 mb-1">
-              Usuario
-            </label>
-            <input
-              type="text"
-              id="username"
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
-              required
-            />
-          </div>
-
-          <div>
-            <label htmlFor="password" className="block text-sm font-medium text-gray-700 mb-1">
-              Contraseña
-            </label>
-            <input
-              type="password"
-              id="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
-              required
-            />
-          </div>
-
-          <button
-            type="submit"
-            className="w-full bg-primary hover:bg-primary-dark text-white font-medium py-2 px-4 rounded-md transition-colors"
-          >
-            Ingresar
-          </button>
-        </form>
-      </div>
-    </div>
+      <p className="text-center text-sm text-gray-600 mt-6">
+        ¿No tenés cuenta?{' '}
+        <Link to="/registro" className="text-primary font-medium hover:text-accent">
+          Registrate
+        </Link>
+      </p>
+    </AuthCard>
   );
 };
 

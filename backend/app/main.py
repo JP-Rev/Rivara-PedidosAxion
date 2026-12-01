@@ -1,14 +1,21 @@
 import json
+import logging
 import uuid
 from datetime import datetime, timezone
 from typing import List, Literal, Optional
 
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import Depends, FastAPI, HTTPException, Query
 from pydantic import BaseModel
 
+from .auth import current_user, require_admin
+from .auth import router as auth_router
 from .db import get_conn, init_db
 
-app = FastAPI(title="Pedidos Axion API", root_path="/api")
+logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+
+# docs desactivadas: la API es publica a traves de nginx
+app = FastAPI(title="Pedidos Axion API", root_path="/api", docs_url=None, redoc_url=None, openapi_url=None)
+app.include_router(auth_router)
 
 Status = Literal["pending", "processed"]
 AuthStatus = Literal["pending", "authorized", "rejected"]
@@ -61,7 +68,7 @@ def health():
 
 
 @app.get("/orders")
-def list_orders(status: Optional[Status] = Query(None)):
+def list_orders(status: Optional[Status] = Query(None), _admin: dict = Depends(require_admin)):
     sql = "SELECT * FROM orders"
     params: tuple = ()
     if status:
@@ -74,13 +81,13 @@ def list_orders(status: Optional[Status] = Query(None)):
 
 
 @app.post("/orders", status_code=201)
-def create_order(order: OrderCreate):
+def create_order(order: OrderCreate, user: dict = Depends(current_user)):
     order_id = str(uuid.uuid4())
     with get_conn() as conn:
         conn.execute(
             """INSERT INTO orders (id, customer_name, payment_method, total, items,
-                                   created_at, status, authorization_status, observations)
-               VALUES (?, ?, ?, ?, ?, ?, 'pending', 'pending', ?)""",
+                                   created_at, status, authorization_status, observations, user_id)
+               VALUES (?, ?, ?, ?, ?, ?, 'pending', 'pending', ?, ?)""",
             (
                 order_id,
                 order.customer_name,
@@ -89,6 +96,7 @@ def create_order(order: OrderCreate):
                 json.dumps([i.model_dump() for i in order.items], ensure_ascii=False),
                 now_iso(),
                 order.observations or "",
+                user["id"],
             ),
         )
         row = conn.execute("SELECT * FROM orders WHERE id = ?", (order_id,)).fetchone()
@@ -96,7 +104,7 @@ def create_order(order: OrderCreate):
 
 
 @app.patch("/orders/{order_id}")
-def update_order(order_id: str, changes: OrderUpdate):
+def update_order(order_id: str, changes: OrderUpdate, _admin: dict = Depends(require_admin)):
     data = changes.model_dump(exclude_unset=True)
     if not data:
         raise HTTPException(400, "Sin campos para actualizar")

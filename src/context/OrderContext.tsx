@@ -1,5 +1,6 @@
 import React, { createContext, useState, useContext, useEffect } from 'react';
 import { api } from '../lib/api';
+import { useAuth } from './AuthContext';
 
 export type PaymentMethod = 'Efectivo' | 'Mercado Pago' | 'Cuenta DNI' | 'Tarj. de Debito' | 'Tarj. de Crédito' | 'Otros';
 
@@ -100,9 +101,17 @@ export const OrderProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [orders, setOrders] = useState<Order[]>([]);
   const [processedOrders, setProcessedOrders] = useState<Order[]>([]);
 
+  const { isAdmin } = useAuth();
+
+  // La lista de pedidos solo la puede pedir el admin (el backend responde 403 a los demas)
   useEffect(() => {
-    fetchOrders();
-  }, []);
+    if (isAdmin) {
+      fetchOrders();
+    } else {
+      setOrders([]);
+      setProcessedOrders([]);
+    }
+  }, [isAdmin]);
 
   const fetchOrders = async () => {
     try {
@@ -115,7 +124,7 @@ export const OrderProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           items: order.items,
           // Ensure customerName is mapped from the correct field
           customerName: order.customer_name || 'Sin nombre', // Add fallback
-          paymentMethod: order.payment_method || 'Efectivo', // Ensure payment method is mapped correctly
+          paymentMethod: (order.payment_method || 'Efectivo') as PaymentMethod, // Ensure payment method is mapped correctly
           authorizationStatus: order.authorization_status || 'pending',
           observations: order.observations || ''
         })));
@@ -131,8 +140,9 @@ export const OrderProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           processedAt: order.processed_at ? new Date(order.processed_at) : new Date(order.created_at),
           items: order.items,
           customerName: order.customer_name || 'Sin nombre', // Add fallback
-          paymentMethod: order.payment_method || 'Efectivo', // Ensure payment method is mapped correctly
-          authorizationStatus: order.authorization_status || 'pending'
+          paymentMethod: (order.payment_method || 'Efectivo') as PaymentMethod, // Ensure payment method is mapped correctly
+          authorizationStatus: order.authorization_status || 'pending',
+          observations: order.observations || ''
         })));
       }
     } catch (error) {

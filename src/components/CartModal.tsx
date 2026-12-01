@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { X, Plus, Minus, Trash2 } from 'lucide-react';
 import { useOrder } from '../context/OrderContext';
+import { useAuth } from '../context/AuthContext';
 import { formatPrice } from '../utils/formatters';
 import type { PaymentMethod } from '../context/OrderContext';
 
@@ -25,6 +26,12 @@ const CartModal: React.FC<CartModalProps> = ({ isOpen, onClose }) => {
   const [paymentMethod, setPaymentMethodLocal] = useState<PaymentMethod>('Efectivo');
   const [observations, setObservationsLocal] = useState('');
   const [showNameError, setShowNameError] = useState(false);
+  const { user } = useAuth();
+
+  // Precarga el nombre del usuario logueado (se puede cambiar)
+  useEffect(() => {
+    if (isOpen && !customerName && user?.name) setCustomerNameLocal(user.name);
+  }, [isOpen, user]);
 
   const handleCompleteOrder = async () => {
     if (currentOrder.items.length === 0) return;

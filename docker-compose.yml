@@ -1,20 +1,40 @@
-version: "3.3"
 services:
   api:
     build: ./backend
-    container_name: api_pedidosaxion
+    container_name: pedidosaxion_server
     restart: always
     environment:
-      - DB_PATH=/data/pedidos.db
+      DB_PATH: /data/pedidosaxion.db
+      # Relay interno de correo (Rivara-Infraestructura/notificador). Sin credenciales.
+      SMTP_HOST: notificador
+      SMTP_PORT: "25"
+      MAIL_FROM: rivaras-a@rivara.com.ar
+      # URL con la que el usuario abre la app; se usa en los links de los mails
+      PUBLIC_URL: ${PUBLIC_URL}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
     volumes:
-      - ./data:/data          # SQLite en el host: ./data/pedidos.db (hacer backup de esta carpeta)
-    # Sin "ports": solo accesible desde nginx por la red interna de Docker
+      - /storage/pedidosaxion:/data        # el DIRECTORIO, nunca el .db suelto
+    networks: [default, correo]           # default explicito: sin el, nginx no ve la API
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
 
   web:
     build: .
-    container_name: web_pedidosaxion
+    container_name: pedidosaxion
     restart: always
     depends_on:
       - api
     ports:
       - "1013:80"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+networks:
+  correo:
+    external: true
