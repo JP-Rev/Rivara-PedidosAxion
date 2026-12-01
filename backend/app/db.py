@@ -57,6 +57,9 @@ CREATE INDEX IF NOT EXISTS idx_products_rubro ON products(rubro);
 -- Productos que el admin oculta (se conservan entre importaciones: van por codigo)
 CREATE TABLE IF NOT EXISTS hidden_products (codigo TEXT PRIMARY KEY);
 
+-- Productos que el admin publicita en el inicio (landing)
+CREATE TABLE IF NOT EXISTS featured_products (codigo TEXT PRIMARY KEY, created_at TEXT NOT NULL);
+
 -- Que rubros aparecen en "Pedido" (si no hay fila, aparece)
 CREATE TABLE IF NOT EXISTS category_settings (rubro TEXT PRIMARY KEY, pedido INTEGER NOT NULL);
 

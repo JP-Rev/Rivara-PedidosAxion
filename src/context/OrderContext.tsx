@@ -1,10 +1,13 @@
-import React, { createContext, useState, useContext, useEffect } from 'react';
-import { api } from '../lib/api';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { api, OrderRow } from '../lib/api';
 import { useAuth } from './AuthContext';
 
 export type PaymentMethod = 'Efectivo' | 'Mercado Pago' | 'Cuenta DNI' | 'Tarj. de Debito' | 'Tarj. de Crédito' | 'Otros';
+export const PAYMENT_METHODS: PaymentMethod[] = [
+  'Efectivo', 'Mercado Pago', 'Cuenta DNI', 'Tarj. de Debito', 'Tarj. de Crédito', 'Otros',
+];
 
-interface OrderItem {
+export interface OrderItem {
   codigo: string;
   descripcion: string;
   precio: number;
@@ -12,376 +15,155 @@ interface OrderItem {
   subtotal: number;
 }
 
-interface Order {
+export interface Order {
+  id: string;
   items: OrderItem[];
   total: number;
   timestamp: Date;
-  id: string;
   customerName: string;
   paymentMethod: PaymentMethod;
   status: 'pending' | 'processed';
   authorizationStatus: 'pending' | 'authorized' | 'rejected';
   processedAt?: Date;
-  observations?: string;
+  observations: string;
 }
 
 interface OrderContextType {
-  currentOrder: Order;
-  addToOrder: (item: Omit<OrderItem, 'subtotal' | 'cantidad'>) => void;
-  removeFromOrder: (codigo: string) => void;
-  updateQuantity: (codigo: string, cantidad: number) => void;
-  clearOrder: () => void;
+  // carrito del cliente
+  cart: OrderItem[];
+  cartCount: number;
+  cartTotal: number;
+  qtyOf: (codigo: string) => number;
+  setQty: (item: Omit<OrderItem, 'subtotal' | 'cantidad'>, cantidad: number) => void;
+  clearCart: () => void;
   completeOrder: (customerName: string, paymentMethod: PaymentMethod, observations?: string) => Promise<Order>;
-  orders: Order[];
+  // mostrador (admin)
+  orders: Order[];           // pendientes (incluye rechazadas, se filtran en pantalla)
   processedOrders: Order[];
-  setCustomerName: (name: string) => void;
-  setPaymentMethod: (method: PaymentMethod) => void;
-  setObservations: (observations: string) => void;
-  markOrderAsProcessed: (orderId: string) => void;
-  authorizeOrder: (orderId: string) => void;
-  rejectOrder: (orderId: string) => void;
-  updateOrder: (orderId: string, updatedOrder: Partial<Order>) => Promise<void>;
   fetchOrders: () => Promise<void>;
+  markOrderAsProcessed: (orderId: string) => Promise<void>;
+  authorizeOrder: (orderId: string) => Promise<void>;
+  rejectOrder: (orderId: string) => Promise<void>;
+  updateOrderItems: (orderId: string, items: OrderItem[]) => Promise<void>;
 }
 
-const OrderContext = createContext<OrderContextType>({
-  currentOrder: { 
-    items: [], 
-    total: 0, 
-    timestamp: new Date(), 
-    id: '', 
-    customerName: '', 
-    paymentMethod: 'Efectivo',
-    status: 'pending',
-    authorizationStatus: 'pending',
-    observations: ''
-  },
-  addToOrder: () => {},
-  removeFromOrder: () => {},
-  updateQuantity: () => {},
-  clearOrder: () => {},
-  completeOrder: () => Promise.resolve({
-    items: [], 
-    total: 0, 
-    timestamp: new Date(), 
-    id: '', 
-    customerName: '', 
-    paymentMethod: 'Efectivo',
-    status: 'pending',
-    authorizationStatus: 'pending',
-    observations: ''
-  }),
-  orders: [],
-  processedOrders: [],
-  setCustomerName: () => {},
-  setPaymentMethod: () => {},
-  setObservations: () => {},
-  markOrderAsProcessed: () => {},
-  authorizeOrder: () => {},
-  rejectOrder: () => {},
-  updateOrder: () => Promise.resolve(),
-  fetchOrders: () => Promise.resolve()
-});
-
+const OrderContext = createContext<OrderContextType>(null as unknown as OrderContextType);
 export const useOrder = () => useContext(OrderContext);
 
+const POLL_MS = 5000;
+
+function fromRow(o: OrderRow): Order {
+  return {
+    id: o.id,
+    items: o.items as OrderItem[],
+    total: o.total,
+    timestamp: new Date(o.created_at),
+    customerName: o.customer_name || 'Sin nombre',
+    paymentMethod: (o.payment_method || 'Efectivo') as PaymentMethod,
+    status: o.status,
+    authorizationStatus: o.authorization_status || 'pending',
+    processedAt: o.processed_at ? new Date(o.processed_at) : undefined,
+    observations: o.observations || '',
+  };
+}
+
 export const OrderProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [currentOrder, setCurrentOrder] = useState<Order>({
-    items: [],
-    total: 0,
-    timestamp: new Date(),
-    id: `order-${Date.now()}`,
-    customerName: '',
-    paymentMethod: 'Efectivo',
-    status: 'pending',
-    authorizationStatus: 'pending',
-    observations: ''
-  });
-  
+  const { isAdmin } = useAuth();
+  const [cart, setCart] = useState<OrderItem[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
   const [processedOrders, setProcessedOrders] = useState<Order[]>([]);
 
-  const { isAdmin } = useAuth();
-
-  // La lista de pedidos solo la puede pedir el admin (el backend responde 403 a los demas)
-  useEffect(() => {
-    if (isAdmin) {
-      fetchOrders();
-    } else {
-      setOrders([]);
-      setProcessedOrders([]);
-    }
-  }, [isAdmin]);
-
-  const fetchOrders = async () => {
+  // ---------- mostrador ----------
+  const fetchOrders = useCallback(async () => {
     try {
-      const pendingOrders = await api.listOrders('pending');
-
-      if (pendingOrders) {
-        setOrders(pendingOrders.map(order => ({
-          ...order,
-          timestamp: new Date(order.created_at),
-          items: order.items,
-          // Ensure customerName is mapped from the correct field
-          customerName: order.customer_name || 'Sin nombre', // Add fallback
-          paymentMethod: (order.payment_method || 'Efectivo') as PaymentMethod, // Ensure payment method is mapped correctly
-          authorizationStatus: order.authorization_status || 'pending',
-          observations: order.observations || ''
-        })));
-      }
-
-      // Similar changes for processed orders
-      const processedOrdersData = await api.listOrders('processed');
-
-      if (processedOrdersData) {
-        setProcessedOrders(processedOrdersData.map(order => ({
-          ...order,
-          timestamp: new Date(order.created_at),
-          processedAt: order.processed_at ? new Date(order.processed_at) : new Date(order.created_at),
-          items: order.items,
-          customerName: order.customer_name || 'Sin nombre', // Add fallback
-          paymentMethod: (order.payment_method || 'Efectivo') as PaymentMethod, // Ensure payment method is mapped correctly
-          authorizationStatus: order.authorization_status || 'pending',
-          observations: order.observations || ''
-        })));
-      }
+      const [pend, proc] = await Promise.all([api.listOrders('pending'), api.listOrders('processed')]);
+      setOrders(pend.map(fromRow));
+      setProcessedOrders(proc.map(fromRow).sort((a, b) =>
+        (b.processedAt?.getTime() ?? 0) - (a.processedAt?.getTime() ?? 0)));
     } catch (error) {
       console.error('Error fetching orders:', error);
     }
-  };
+  }, []);
 
-  const calculateTotal = (items: OrderItem[]): number => {
-    return items.reduce((sum, item) => sum + item.subtotal, 0);
-  };
-
-  const addToOrder = (item: Omit<OrderItem, 'subtotal' | 'cantidad'>) => {
-    setCurrentOrder(prevOrder => {
-      const existingItemIndex = prevOrder.items.findIndex(i => i.codigo === item.codigo);
-      
-      let updatedItems;
-      
-      if (existingItemIndex >= 0) {
-        updatedItems = [...prevOrder.items];
-        updatedItems[existingItemIndex] = {
-          ...updatedItems[existingItemIndex],
-          cantidad: updatedItems[existingItemIndex].cantidad + 1,
-          subtotal: (updatedItems[existingItemIndex].cantidad + 1) * updatedItems[existingItemIndex].precio
-        };
-      } else {
-        updatedItems = [
-          ...prevOrder.items,
-          {
-            ...item,
-            cantidad: 1,
-            subtotal: item.precio
-          }
-        ];
-      }
-      
-      return {
-        ...prevOrder,
-        items: updatedItems,
-        total: calculateTotal(updatedItems)
-      };
-    });
-  };
-
-  const removeFromOrder = (codigo: string) => {
-    setCurrentOrder(prevOrder => {
-      const updatedItems = prevOrder.items.filter(item => item.codigo !== codigo);
-      
-      return {
-        ...prevOrder,
-        items: updatedItems,
-        total: calculateTotal(updatedItems)
-      };
-    });
-  };
-
-  const updateQuantity = (codigo: string, cantidad: number) => {
-    if (cantidad < 1) return removeFromOrder(codigo);
-    
-    setCurrentOrder(prevOrder => {
-      const updatedItems = prevOrder.items.map(item => {
-        if (item.codigo === codigo) {
-          return {
-            ...item,
-            cantidad,
-            subtotal: cantidad * item.precio
-          };
-        }
-        return item;
-      });
-      
-      return {
-        ...prevOrder,
-        items: updatedItems,
-        total: calculateTotal(updatedItems)
-      };
-    });
-  };
-
-  const setCustomerName = (name: string) => {
-    setCurrentOrder(prev => ({
-      ...prev,
-      customerName: name
-    }));
-  };
-
-  const setPaymentMethod = (method: PaymentMethod) => {
-    setCurrentOrder(prev => ({
-      ...prev,
-      paymentMethod: method
-    }));
-  };
-
-  const setObservations = (observations: string) => {
-    setCurrentOrder(prev => ({
-      ...prev,
-      observations
-    }));
-  };
-
-  const clearOrder = () => {
-    setCurrentOrder({
-      items: [],
-      total: 0,
-      timestamp: new Date(),
-      id: `order-${Date.now()}`,
-      customerName: '',
-      paymentMethod: 'Efectivo',
-      status: 'pending',
-      authorizationStatus: 'pending',
-      observations: ''
-    });
-  };
-
-  const completeOrder = async (customerName: string, paymentMethod: PaymentMethod, observations?: string): Promise<Order> => {
-    // Si no se selecciona método de pago, usar "Efectivo"
-    const finalPaymentMethod = paymentMethod || 'Efectivo';
-    const completedOrder = {
-      ...currentOrder,
-      customerName,
-      paymentMethod: finalPaymentMethod,
-      observations: observations || '',
-      timestamp: new Date(),
-      status: 'pending',
-      authorizationStatus: 'pending'
-    };
-    
-    try {
-      const data = await api.createOrder({
-        customer_name: customerName,
-        payment_method: finalPaymentMethod,
-        total: completedOrder.total,
-        items: completedOrder.items,
-        observations: observations || ''
-      });
-
-      const newOrder = {
-        ...completedOrder,
-        id: data.id,
-        timestamp: new Date(data.created_at)
-      };
-      
-      setOrders(prevOrders => [...prevOrders, newOrder]);
-      clearOrder();
-      
-      return newOrder;
-    } catch (error) {
-      console.error('Error creating order:', error);
-      throw error;
+  // Solo el admin puede ver pedidos. Se actualiza solo, para que los nuevos aparezcan sin tocar nada.
+  useEffect(() => {
+    if (!isAdmin) {
+      setOrders([]);
+      setProcessedOrders([]);
+      return;
     }
-  };
+    fetchOrders();
+    const id = window.setInterval(() => {
+      if (document.visibilityState === 'visible') fetchOrders();
+    }, POLL_MS);
+    return () => window.clearInterval(id);
+  }, [isAdmin, fetchOrders]);
 
-  const markOrderAsProcessed = async (orderId: string) => {
-    const orderToProcess = orders.find(order => order.id === orderId);
-    if (orderToProcess && orderToProcess.authorizationStatus === 'authorized') {
-      try {
-        await api.updateOrder(orderId, {
-          status: 'processed',
-          processed_at: new Date().toISOString()
-        });
-
-        const processedOrder = { 
-          ...orderToProcess, 
-          status: 'processed' as const,
-          processedAt: new Date()
-        };
-        setProcessedOrders(prev => [...prev, processedOrder]);
-        setOrders(prevOrders => prevOrders.filter(order => order.id !== orderId));
-      } catch (error) {
-        console.error('Error marking order as processed:', error);
-      }
-    }
-  };
+  const patchLocal = (orderId: string, cambios: Partial<Order>) =>
+    setOrders((prev) => prev.map((o) => (o.id === orderId ? { ...o, ...cambios } : o)));
 
   const authorizeOrder = async (orderId: string) => {
-    try {
-      await api.updateOrder(orderId, { authorization_status: 'authorized' });
-
-      setOrders(prevOrders => prevOrders.map(order => 
-        order.id === orderId 
-          ? { ...order, authorizationStatus: 'authorized' } 
-          : order
-      ));
-    } catch (error) {
-      console.error('Error authorizing order:', error);
-    }
+    await api.updateOrder(orderId, { authorization_status: 'authorized' });
+    patchLocal(orderId, { authorizationStatus: 'authorized' });
   };
 
   const rejectOrder = async (orderId: string) => {
-    try {
-      await api.updateOrder(orderId, { authorization_status: 'rejected' });
-
-      setOrders(prevOrders => prevOrders.map(order => 
-        order.id === orderId 
-          ? { ...order, authorizationStatus: 'rejected' } 
-          : order
-      ));
-    } catch (error) {
-      console.error('Error deleting rejected order:', error);
-    }
+    await api.updateOrder(orderId, { authorization_status: 'rejected' });
+    patchLocal(orderId, { authorizationStatus: 'rejected' });
   };
 
-  const updateOrder = async (orderId: string, updatedOrder: Partial<Order>) => {
-    try {
-      await api.updateOrder(orderId, {
-        items: updatedOrder.items,
-        total: updatedOrder.total
-      });
-
-      setOrders(prevOrders => prevOrders.map(order => 
-        order.id === orderId
-          ? { ...order, ...updatedOrder }
-          : order
-      ));
-    } catch (error) {
-      console.error('Error updating order:', error);
-    }
+  const markOrderAsProcessed = async (orderId: string) => {
+    const row = await api.updateOrder(orderId, { status: 'processed', processed_at: new Date().toISOString() });
+    setOrders((prev) => prev.filter((o) => o.id !== orderId));
+    setProcessedOrders((prev) => [fromRow(row), ...prev]);
   };
 
-  const pendingOrders = orders.filter(order => order.status === 'pending' && order.authorizationStatus !== 'rejected');
+  // El servidor recalcula precios y total con el catalogo vigente
+  const updateOrderItems = async (orderId: string, items: OrderItem[]) => {
+    const row = await api.updateOrder(orderId, { items, total: 0 });
+    patchLocal(orderId, { items: row.items as OrderItem[], total: row.total });
+  };
+
+  // ---------- carrito ----------
+  const setQty = useCallback((item: Omit<OrderItem, 'subtotal' | 'cantidad'>, cantidad: number) => {
+    setCart((prev) => {
+      if (cantidad < 1) return prev.filter((i) => i.codigo !== item.codigo);
+      const nuevo = { codigo: item.codigo, descripcion: item.descripcion, precio: item.precio, cantidad,
+                      subtotal: cantidad * item.precio };
+      return prev.some((i) => i.codigo === item.codigo)
+        ? prev.map((i) => (i.codigo === item.codigo ? nuevo : i))
+        : [...prev, nuevo];
+    });
+  }, []);
+
+  const clearCart = useCallback(() => setCart([]), []);
+
+  const completeOrder = async (customerName: string, paymentMethod: PaymentMethod, observations?: string) => {
+    const row = await api.createOrder({
+      customer_name: customerName,
+      payment_method: paymentMethod || 'Efectivo',
+      total: 0,
+      items: cart,
+      observations: observations || '',
+    });
+    clearCart();
+    return fromRow(row);
+  };
+
+  const derived = useMemo(() => {
+    const qty = new Map(cart.map((i) => [i.codigo, i.cantidad]));
+    return {
+      cartCount: cart.reduce((s, i) => s + i.cantidad, 0),
+      cartTotal: cart.reduce((s, i) => s + i.subtotal, 0),
+      qtyOf: (c: string) => qty.get(c) ?? 0,
+    };
+  }, [cart]);
 
   return (
     <OrderContext.Provider
       value={{
-        currentOrder,
-        addToOrder,
-        removeFromOrder,
-        updateQuantity,
-        clearOrder,
-        completeOrder,
-        orders,
-        processedOrders,
-        setCustomerName,
-        setPaymentMethod,
-        setObservations,
-        markOrderAsProcessed,
-        authorizeOrder,
-        rejectOrder,
-        updateOrder,
-        fetchOrders
+        cart, ...derived, setQty, clearCart, completeOrder,
+        orders, processedOrders, fetchOrders, markOrderAsProcessed, authorizeOrder, rejectOrder, updateOrderItems,
       }}
     >
       {children}

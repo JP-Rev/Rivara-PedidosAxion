@@ -47,7 +47,7 @@ const ForgotPasswordPage: React.FC = () => {
       title="Recuperá tu acceso"
       subtitle="Ingresá el email con el que te registraste y te mandamos tu usuario y un enlace para cambiar la contraseña"
     >
-      <form onSubmit={handleSubmit} className="space-y-5">
+      <form onSubmit={handleSubmit} className="flex flex-col gap-3.5">
         <ErrorBox message={error} />
 
         <Field id="email" label="Email">
@@ -61,7 +61,7 @@ const ForgotPasswordPage: React.FC = () => {
       </form>
 
       <p className="text-center text-sm text-gray-600 mt-6">
-        <Link to="/login" className="text-primary font-medium hover:text-accent">
+        <Link to="/login" className="text-primary font-bold hover:text-accent">
           Volver a ingresar
         </Link>
       </p>

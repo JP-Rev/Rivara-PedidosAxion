@@ -2,44 +2,47 @@
 @tailwind components;
 @tailwind utilities;
 
+html, body {
+  margin: 0;
+  background: #ffffff;
+  color: #181C2E;
+  -webkit-tap-highlight-color: transparent;
+}
+
+a { color: #741F48; }
+a:hover { color: #5a1837; }
+
+button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible {
+  outline: 2px solid #E10185;
+  outline-offset: 2px;
+}
+input:focus, textarea:focus, select:focus {
+  outline: none;
+  border-color: #741F48 !important;
+  background-color: #fff !important;
+}
+
 @layer utilities {
-  .hide-scrollbar::-webkit-scrollbar {
-    display: none;
-  }
-  
-  .hide-scrollbar {
-    -ms-overflow-style: none;
-    scrollbar-width: none;
-  }
+  .hide-scrollbar::-webkit-scrollbar { display: none; }
+  .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  .pb-safe { padding-bottom: env(safe-area-inset-bottom); }
 }
 
-body {
-  font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+@layer components {
+/* Campo de texto del diseño: gris claro, sin borde, radio 12 */
+.campo {
+  @apply w-full h-14 px-[18px] rounded-xl bg-field border-[1.5px] border-transparent text-base text-ink placeholder:text-muted-3;
+  -webkit-appearance: none;
 }
-
-:root {
-  --primary: #2563EB;
-  --primary-light: #3B82F6;
-  --primary-dark: #1D4ED8;
-  --accent: #F97316;
-  --success: #10B981;
-  --warning: #F59E0B;
-  --error: #EF4444;
+/* Campo con borde (formularios de ingreso) */
+.campo-borde {
+  @apply w-full h-[52px] px-4 rounded-2xl bg-white border-[1.5px] border-line text-base font-medium text-ink;
 }
-
-button, a {
-  transition: all 0.2s ease-in-out;
+.btn-primario {
+  @apply w-full h-14 rounded-2xl bg-primary text-white font-bold text-base hover:bg-primary-dark disabled:opacity-60 transition-colors;
+  box-shadow: 0 10px 24px rgba(116, 31, 72, 0.25);
 }
-
-.animate-pulse {
-  animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+.etiqueta {
+  @apply flex flex-col gap-2 text-[13px] font-bold text-ink-3;
 }
-
-@keyframes pulse {
-  0%, 100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: .5;
-  }
 }

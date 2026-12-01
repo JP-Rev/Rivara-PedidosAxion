@@ -14,6 +14,7 @@ texto), porque algunas librerias invierten el orden cuando el precio tiene 5 cif
 import io
 import re
 from datetime import datetime, timezone
+from typing import Optional
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
 from pydantic import BaseModel
@@ -124,10 +125,12 @@ def _rubros(conn) -> list[dict]:
 
 def _productos(conn, incluir_ocultos: bool) -> list:
     return conn.execute(
-        f"""SELECT p.*, i.filename, i.updated_at AS img_at, h.codigo IS NOT NULL AS oculto
+        f"""SELECT p.*, i.filename, i.updated_at AS img_at, h.codigo IS NOT NULL AS oculto,
+                  f.codigo IS NOT NULL AS destacado, f.created_at AS destacado_at
             FROM products p
             LEFT JOIN product_images i ON i.codigo = p.codigo
             LEFT JOIN hidden_products h ON h.codigo = p.codigo
+            LEFT JOIN featured_products f ON f.codigo = p.codigo
             {'' if incluir_ocultos else 'WHERE h.codigo IS NULL'}
             ORDER BY p.orden"""
     ).fetchall()
@@ -155,6 +158,8 @@ def listar(user: dict = Depends(current_user)):
             "codigo": r["codigo"], "descripcion": r["descripcion"], "precio": r["precio"],
             "rubro": r["rubro"], "familia": nombre_lindo(r["familia"]) if r["familia"] else "",
             "pedido": r["rubro"] in pedibles,
+            # destacado solo si ademas se puede pedir: no se publicita lo que no se vende
+            "destacado": bool(r["destacado"]) and r["rubro"] in pedibles,
             "imagen": _image_url(r["filename"], r["img_at"]) if r["filename"] else None,
         } for r in rows],
     }
@@ -174,7 +179,7 @@ def listar_admin(_admin: dict = Depends(require_admin)):
             "codigo": r["codigo"], "descripcion": r["descripcion"], "precio": r["precio"],
             "impuestos": r["impuestos"], "rubro": r["rubro"],
             "familia": nombre_lindo(r["familia"]) if r["familia"] else "",
-            "oculto": bool(r["oculto"]),
+            "oculto": bool(r["oculto"]), "destacado": bool(r["destacado"]),
             "imagen": _image_url(r["filename"], r["img_at"]) if r["filename"] else None,
         } for r in rows],
     }
@@ -241,19 +246,25 @@ async def subir(file: UploadFile = File(...), confirmar: bool = Query(False),
 
 
 class ProductoPatch(BaseModel):
-    oculto: bool
+    oculto: Optional[bool] = None
+    destacado: Optional[bool] = None   # publicitado en el inicio
 
 
 @router.patch("/admin/products/{codigo}")
-def ocultar(codigo: str, data: ProductoPatch, _admin: dict = Depends(require_admin)):
+def configurar_producto(codigo: str, data: ProductoPatch, _admin: dict = Depends(require_admin)):
     with get_conn() as conn:
         if not conn.execute("SELECT 1 FROM products WHERE codigo = ?", (codigo,)).fetchone():
             raise HTTPException(404, "Producto no encontrado")
-        if data.oculto:
+        if data.oculto is True:
             conn.execute("INSERT OR IGNORE INTO hidden_products (codigo) VALUES (?)", (codigo,))
-        else:
+        elif data.oculto is False:
             conn.execute("DELETE FROM hidden_products WHERE codigo = ?", (codigo,))
-    return {"codigo": codigo, "oculto": data.oculto}
+        if data.destacado is True:
+            conn.execute("INSERT OR IGNORE INTO featured_products (codigo, created_at) VALUES (?, ?)",
+                         (codigo, datetime.now(timezone.utc).isoformat()))
+        elif data.destacado is False:
+            conn.execute("DELETE FROM featured_products WHERE codigo = ?", (codigo,))
+    return {"codigo": codigo, **data.model_dump(exclude_none=True)}
 
 
 class RubroPatch(BaseModel):

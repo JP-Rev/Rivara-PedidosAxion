@@ -45,7 +45,7 @@ const ResetPasswordPage: React.FC = () => {
 
   return (
     <AuthCard icon={<LockKeyhole size={32} />} title="Elegí tu contraseña nueva">
-      <form onSubmit={handleSubmit} className="space-y-5">
+      <form onSubmit={handleSubmit} className="flex flex-col gap-3.5">
         <ErrorBox message={error} />
 
         <Field id="password" label="Contraseña nueva (mínimo 8 caracteres)">
@@ -65,7 +65,7 @@ const ResetPasswordPage: React.FC = () => {
 
       {error && (
         <p className="text-center text-sm text-gray-600 mt-6">
-          <Link to="/recuperar" className="text-primary font-medium hover:text-accent">
+          <Link to="/recuperar" className="text-primary font-bold hover:text-accent">
             Pedir un enlace nuevo
           </Link>
         </p>

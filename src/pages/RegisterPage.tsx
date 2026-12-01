@@ -34,7 +34,7 @@ const RegisterPage: React.FC = () => {
 
   return (
     <AuthCard icon={<UserPlus size={32} />} title="Creá tu cuenta" subtitle="Tu email va a ser tu usuario">
-      <form onSubmit={handleSubmit} className="space-y-5">
+      <form onSubmit={handleSubmit} className="flex flex-col gap-3.5">
         <ErrorBox message={error} />
 
         <Field id="name" label="Nombre y apellido">
@@ -64,7 +64,7 @@ const RegisterPage: React.FC = () => {
 
       <p className="text-center text-sm text-gray-600 mt-6">
         ¿Ya tenés cuenta?{' '}
-        <Link to="/login" className="text-primary font-medium hover:text-accent">
+        <Link to="/login" className="text-primary font-bold hover:text-accent">
           Ingresá
         </Link>
       </p>

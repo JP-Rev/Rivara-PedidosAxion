@@ -1,30 +1,33 @@
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import HomePage from './pages/HomePage';
 import OrderPage from './pages/OrderPage';
+import PriceListPage from './pages/PriceListPage';
 import CounterPage from './pages/CounterPage';
+import ProcessedOrdersPage from './pages/ProcessedOrdersPage';
+import ProductsAdminPage from './pages/ProductsAdminPage';
+import UsersPage from './pages/UsersPage';
 import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
 import ForgotPasswordPage from './pages/ForgotPasswordPage';
 import ResetPasswordPage from './pages/ResetPasswordPage';
-import ProcessedOrdersPage from './pages/ProcessedOrdersPage';
-import PriceListPage from './pages/PriceListPage';
-import Navbar from './components/Navbar';
-import Footer from './components/Footer';
-import SplashScreen from './components/SplashScreen';
+import Layout from './components/Layout';
 import ProtectedRoute from './components/ProtectedRoute';
-import { OrderProvider } from './context/OrderContext';
-import { ProductProvider } from './context/ProductContext';
 import { AuthProvider } from './context/AuthContext';
+import { ProductProvider } from './context/ProductContext';
+import { OrderProvider } from './context/OrderContext';
+import { ToastProvider } from './context/ToastContext';
+
+const user = (el: JSX.Element) => <ProtectedRoute role="user">{el}</ProtectedRoute>;
+const admin = (el: JSX.Element) => <ProtectedRoute role="admin">{el}</ProtectedRoute>;
 
 function App() {
   return (
     <Router>
-      <AuthProvider>
-        <ProductProvider>
-          <OrderProvider>
-            <SplashScreen />
-            <div className="min-h-screen bg-gray-50 flex flex-col">
-              <Navbar />
-              <div className="container mx-auto px-4 py-8 flex-1">
+      <ToastProvider>
+        <AuthProvider>
+          <ProductProvider>
+            <OrderProvider>
+              <Layout>
                 <Routes>
                   {/* Publicas */}
                   <Route path="/login" element={<LoginPage />} />
@@ -32,22 +35,24 @@ function App() {
                   <Route path="/recuperar" element={<ForgotPasswordPage />} />
                   <Route path="/restablecer" element={<ResetPasswordPage />} />
 
-                  {/* Usuario comun */}
-                  <Route path="/" element={<ProtectedRoute role="user"><OrderPage /></ProtectedRoute>} />
-                  <Route path="/prices" element={<ProtectedRoute role="user"><PriceListPage /></ProtectedRoute>} />
+                  {/* Cliente */}
+                  <Route path="/" element={user(<HomePage />)} />
+                  <Route path="/pedido" element={user(<OrderPage />)} />
+                  <Route path="/prices" element={user(<PriceListPage />)} />
 
-                  {/* Admin */}
-                  <Route path="/counter" element={<ProtectedRoute role="admin"><CounterPage /></ProtectedRoute>} />
-                  <Route path="/processed" element={<ProtectedRoute role="admin"><ProcessedOrdersPage /></ProtectedRoute>} />
+                  {/* Mostrador */}
+                  <Route path="/counter" element={admin(<CounterPage />)} />
+                  <Route path="/processed" element={admin(<ProcessedOrdersPage />)} />
+                  <Route path="/productos" element={admin(<ProductsAdminPage />)} />
+                  <Route path="/usuarios" element={admin(<UsersPage />)} />
 
                   <Route path="*" element={<Navigate to="/" replace />} />
                 </Routes>
-              </div>
-              <Footer />
-            </div>
-          </OrderProvider>
-        </ProductProvider>
-      </AuthProvider>
+              </Layout>
+            </OrderProvider>
+          </ProductProvider>
+        </AuthProvider>
+      </ToastProvider>
     </Router>
   );
 }

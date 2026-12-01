@@ -23,7 +23,7 @@ const LoginPage: React.FC = () => {
       const u = await login(email, password);
       // Vuelve a la pantalla que pidio, solo si corresponde a su rol
       const from: string | undefined = location.state?.from?.pathname;
-      const adminPaths = ['/counter', '/processed'];
+      const adminPaths = ['/counter', '/processed', '/productos', '/usuarios'];
       const allowed = from && (u.role === 'admin') === adminPaths.includes(from);
       navigate(allowed ? from! : homeFor(u), { replace: true });
     } catch (err: any) {
@@ -35,7 +35,7 @@ const LoginPage: React.FC = () => {
 
   return (
     <AuthCard icon={<LogIn size={32} />} title="Ingresá a tu cuenta" subtitle="Para hacer tu pedido y ver los precios">
-      <form onSubmit={handleSubmit} className="space-y-5">
+      <form onSubmit={handleSubmit} className="flex flex-col gap-3.5">
         <ErrorBox message={error} />
 
         <Field id="email" label="Email">
@@ -48,7 +48,7 @@ const LoginPage: React.FC = () => {
             onChange={(e) => setPassword(e.target.value)} className={inputClass} required />
         </Field>
 
-        <div className="text-right -mt-2">
+        <div className="text-right">
           <Link to="/recuperar" className="text-sm text-primary hover:text-accent">
             ¿Olvidaste tu usuario o contraseña?
           </Link>
@@ -61,7 +61,7 @@ const LoginPage: React.FC = () => {
 
       <p className="text-center text-sm text-gray-600 mt-6">
         ¿No tenés cuenta?{' '}
-        <Link to="/registro" className="text-primary font-medium hover:text-accent">
+        <Link to="/registro" className="text-primary font-bold hover:text-accent">
           Registrate
         </Link>
       </p>

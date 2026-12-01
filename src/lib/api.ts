@@ -33,8 +33,9 @@ function errorMessage(status: number, body: any): string {
 }
 
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
+  const isForm = options.body instanceof FormData; // el navegador pone el boundary
   const res = await fetch(`${BASE}${path}`, {
-    headers: { 'Content-Type': 'application/json' },
+    headers: isForm ? {} : { 'Content-Type': 'application/json' },
     credentials: 'same-origin',
     cache: 'no-store',
     ...options,
@@ -46,6 +47,14 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
 
 const post = <T>(path: string, data?: unknown) =>
   request<T>(path, { method: 'POST', body: data === undefined ? undefined : JSON.stringify(data) });
+const patch = <T>(path: string, data: unknown) =>
+  request<T>(path, { method: 'PATCH', body: JSON.stringify(data) });
+const fileForm = (file: File) => {
+  const fd = new FormData();
+  fd.append('file', file);
+  return fd;
+};
+const enc = encodeURIComponent;
 
 export type Role = 'user' | 'admin';
 
@@ -54,6 +63,63 @@ export interface User {
   email: string;
   name: string;
   role: Role;
+}
+
+export interface Producto {
+  codigo: string;
+  descripcion: string;
+  precio: number;
+  rubro: string;
+  familia: string;
+  pedido: boolean; // se puede pedir (su rubro esta habilitado)
+  destacado: boolean; // publicitado en el inicio
+  imagen: string | null;
+}
+
+export interface Rubro {
+  id: string;      // como viene en el PDF: BEBIDAS
+  nombre: string;  // para mostrar: Bebidas
+  pedido: boolean;
+}
+
+export interface Catalogo {
+  updated_at: string | null;
+  rubros: Rubro[];
+  productos: Producto[];
+}
+
+export interface ProductoAdmin extends Omit<Producto, 'pedido'> {
+  impuestos: number;
+  oculto: boolean;
+  destacado: boolean;
+}
+
+export interface CatalogoAdmin {
+  updated_at: string | null;
+  rubros: (Rubro & { cantidad: number })[];
+  productos: ProductoAdmin[];
+}
+
+export interface ResumenImportacion {
+  aplicado: boolean;
+  total: number;
+  altas: number;
+  bajas: number;
+  cambios_precio: number;
+  omitidos: number;
+  ejemplos: {
+    altas: string[];
+    bajas: string[];
+    cambios: { descripcion: string; antes: number; ahora: number }[];
+    omitidos: string[];
+  };
+  por_rubro: { nombre: string; cantidad: number }[];
+}
+
+export interface UsuarioAdmin extends User {
+  created_at: string;
+  orders: number;
+  last_order: string | null;
 }
 
 export interface OrderRow {
@@ -78,6 +144,33 @@ export const api = {
   logout: () => post<{ ok: boolean }>('/auth/logout'),
   forgot: (email: string) => post<{ ok: boolean; message: string }>('/auth/forgot', { email }),
   reset: (token: string, password: string) => post<User>('/auth/reset', { token, password }),
+
+  // ---- catalogo ----
+  catalogo: () => request<Catalogo>('/products'),
+
+  // ---- admin: catalogo ----
+  catalogoAdmin: () => request<CatalogoAdmin>('/admin/products'),
+  subirListado: (file: File, confirmar: boolean) =>
+    request<ResumenImportacion>(`/admin/products/upload?confirmar=${confirmar}`, {
+      method: 'POST',
+      body: fileForm(file),
+    }),
+  configurarProducto: (codigo: string, cambios: { oculto?: boolean; destacado?: boolean }) =>
+    patch<{ oculto?: boolean; destacado?: boolean }>(`/admin/products/${enc(codigo)}`, cambios),
+  configurarRubro: (rubro: string, pedido: boolean) =>
+    patch<{ pedido: boolean }>(`/admin/rubros/${enc(rubro)}`, { pedido }),
+  subirImagen: (codigo: string, file: File) =>
+    request<{ url: string }>(`/admin/products/${enc(codigo)}/image`, { method: 'PUT', body: fileForm(file) }),
+  borrarImagen: (codigo: string) =>
+    request<{ ok: boolean }>(`/admin/products/${enc(codigo)}/image`, { method: 'DELETE' }),
+
+  // ---- admin: usuarios ----
+  usuarios: (q = '') => request<UsuarioAdmin[]>(`/admin/users?q=${enc(q)}`),
+  actualizarUsuario: (id: number, data: { role?: Role; name?: string }) =>
+    patch<UsuarioAdmin>(`/admin/users/${id}`, data),
+  enviarRecuperacion: (id: number) => post<{ message: string }>(`/admin/users/${id}/send-reset`),
+  claveTemporal: (id: number) => post<{ password: string }>(`/admin/users/${id}/temp-password`),
+  eliminarUsuario: (id: number) => request<{ ok: boolean }>(`/admin/users/${id}`, { method: 'DELETE' }),
 
   // ---- pedidos ----
   listOrders: (status?: 'pending' | 'processed') =>

@@ -1,98 +1,80 @@
-import React from 'react';
+import React, { useMemo, useState } from 'react';
+import { Check, Printer } from 'lucide-react';
 import { useOrder } from '../context/OrderContext';
-import { formatPrice, formatDate } from '../utils/formatters';
-import { Archive, ChevronDown, ChevronUp } from 'lucide-react';
+import { formatPrice, hhmm, localIso, plural } from '../utils/formatters';
+import { imprimirTicket } from '../utils/ticket';
+import { EmptyState, PageTitle, Segmented } from '../components/ui';
+
+type Modo = 'hoy' | 'fecha' | 'todas';
 
 const ProcessedOrdersPage: React.FC = () => {
   const { processedOrders } = useOrder();
-  const [selectedOrder, setSelectedOrder] = React.useState<string | null>(null);
+  const [abierta, setAbierta] = useState<string | null>(null);
+  const [modo, setModo] = useState<Modo>('hoy');
+  const [fecha, setFecha] = useState(localIso(new Date()));
 
-  if (processedOrders.length === 0) {
-    return (
-      <div className="text-center py-12">
-        <div className="flex justify-between items-center mb-6">
-          <h1 className="text-2xl font-bold text-gray-800">Órdenes Procesadas</h1>
-        </div>
-        <div className="bg-white rounded-lg shadow-sm p-8 max-w-lg mx-auto">
-          <Archive size={48} className="mx-auto text-gray-300 mb-4" />
-          <h2 className="text-xl font-medium text-gray-700 mb-2">No hay órdenes procesadas</h2>
-          <p className="text-gray-500">Las órdenes procesadas aparecerán aquí</p>
-        </div>
-      </div>
-    );
-  }
+  const hoy = localIso(new Date());
+  const lista = useMemo(() => processedOrders.filter((o) => {
+    if (modo === 'todas') return true;
+    const d = localIso(o.processedAt ?? o.timestamp);
+    return d === (modo === 'hoy' ? hoy : fecha);
+  }), [processedOrders, modo, fecha, hoy]);
+  const total = lista.reduce((s, o) => s + o.total, 0);
 
   return (
-    <div>
-      <div className="flex justify-between items-center mb-6">
-        <h1 className="text-2xl font-bold text-gray-800">Órdenes Procesadas</h1>
+    <div className="max-w-[760px] mx-auto px-4 pt-1">
+      <PageTitle title="Procesadas" sub={`${plural(lista.length, 'orden', 'órdenes')} · ${formatPrice(total)} en total`} />
+      <div className="flex flex-wrap gap-2.5 items-center py-4">
+        <Segmented<Modo> value={modo} onChange={setModo} options={[['hoy', 'Hoy'], ['fecha', 'Fecha'], ['todas', 'Todas']]} />
+        {modo === 'fecha' && (
+          <input type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} aria-label="Fecha"
+                 className="h-[46px] px-3 rounded-[14px] border-[1.5px] border-line bg-white text-base" />
+        )}
       </div>
 
-      <div className="space-y-4 max-w-2xl mx-auto">
-        {processedOrders.map((order) => (
-          <div key={order.id} className="bg-white rounded-lg shadow-sm overflow-hidden">
-            <div className="p-4 border-b border-gray-100">
-              <div className="flex items-center justify-between mb-3">
-                <span className="text-lg font-semibold text-gray-800">{order.customerName}</span>
-                <span className="text-lg font-bold text-primary">{formatPrice(order.total)}</span>
-              </div>
-              
-              <div className="flex flex-wrap gap-2 text-sm mb-3">
-                <span className="px-3 py-1 bg-gray-100 rounded-full text-gray-600">
-                  Pedido: {new Intl.DateTimeFormat('es-AR', {
-                    hour: '2-digit',
-                    minute: '2-digit',
-                    hour12: false
-                  }).format(order.timestamp)}
-                </span>
-                {order.processedAt && (
-                  <span className="px-3 py-1 bg-green-100 rounded-full text-green-600">
-                    Procesado: {new Intl.DateTimeFormat('es-AR', {
-                      hour: '2-digit',
-                      minute: '2-digit',
-                      hour12: false
-                    }).format(order.processedAt)}
-                  </span>
-                )}
-                <span className="px-3 py-1 bg-primary/10 rounded-full text-primary">
-                  {order.paymentMethod}
-                </span>
-                <span className="px-3 py-1 bg-green-100 text-green-700 rounded-full">
-                  Procesada
-                </span>
-              </div>
-
-              <button
-                onClick={() => setSelectedOrder(selectedOrder === order.id ? null : order.id)}
-                className="w-full text-left flex items-center justify-between text-gray-600 hover:text-gray-800"
-              >
-                <span>Ver detalles</span>
-                {selectedOrder === order.id ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
-              </button>
-            </div>
-
-            {selectedOrder === order.id && (
-              <div className="p-4 bg-gray-50">
-                <div className="space-y-3">
-                  {order.items.map(item => (
-                    <div key={item.codigo} className="flex items-center justify-between bg-white p-3 rounded-lg">
-                      <div className="flex-1">
-                        <div className="font-medium">{item.descripcion}</div>
-                        <div className="text-sm text-gray-500">{formatPrice(item.precio)}</div>
-                      </div>
-                      <div className="bg-primary/10 text-primary px-2 py-1 rounded-full text-sm">
-                        {item.cantidad}x
-                      </div>
+      {lista.length === 0 ? (
+        <EmptyState title="Todavía no hay órdenes procesadas" text="Cuando proceses una orden en Órdenes, aparece acá." />
+      ) : (
+        <div className="flex flex-col gap-2.5">
+          {lista.map((o) => {
+            const ex = abierta === o.id;
+            return (
+              <div key={o.id} className="bg-white rounded-[20px] shadow-soft overflow-hidden">
+                <button onClick={() => setAbierta(ex ? null : o.id)} aria-expanded={ex}
+                        className="w-full flex gap-3 items-center px-4 py-3.5 text-left text-ink">
+                  <div className="w-11 h-11 rounded-[14px] bg-tint text-primary flex items-center justify-center flex-none">
+                    <Check size={20} strokeWidth={2.5} />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="text-base font-extrabold truncate">{o.customerName}</div>
+                    <div className="text-[13px] text-muted mt-0.5 font-medium">
+                      {modo !== 'hoy' && `${(o.processedAt ?? o.timestamp).toLocaleDateString('es-AR')} `}
+                      {hhmm(o.timestamp)} → {o.processedAt ? hhmm(o.processedAt) : '—'} · {o.paymentMethod}
                     </div>
-                  ))}
-                </div>
+                  </div>
+                  <div className="text-base font-extrabold text-primary">{formatPrice(o.total)}</div>
+                </button>
+                {ex && (
+                  <div className="mx-3 mb-3 px-3 py-1 bg-cream rounded-[14px]">
+                    {o.items.map((it) => (
+                      <div key={it.codigo} className="grid grid-cols-[auto_minmax(0,1fr)_auto] gap-2.5 py-2 border-b border-line-soft text-sm">
+                        <span className="font-extrabold text-accent">{it.cantidad}×</span>
+                        <span className="font-semibold">{it.descripcion} <span className="text-xs text-muted">· {it.codigo}</span></span>
+                        <span className="font-bold">{formatPrice(it.precio * it.cantidad)}</span>
+                      </div>
+                    ))}
+                    <button onClick={() => imprimirTicket(o)} className="my-2.5 h-10 px-3 rounded-xl bg-tint text-primary text-sm font-bold flex items-center gap-2">
+                      <Printer size={16} /> Reimprimir ticket
+                    </button>
+                  </div>
+                )}
               </div>
-            )}
-          </div>
-        ))}
-      </div>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
-}
+};
 
 export default ProcessedOrdersPage;
