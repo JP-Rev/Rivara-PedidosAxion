@@ -23,3 +23,10 @@ dist-ssr
 *.sln
 *.sw?
 .env
+
+# Base SQLite (datos reales, no van a GitHub)
+data/
+*.db
+*.db-wal
+*.db-shm
+__pycache__/

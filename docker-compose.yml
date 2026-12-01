@@ -1,13 +1,20 @@
 version: "3.3"
 services:
-  pedidosaxion:
-    build:
-      context: .
-      args:
-        # Se toman del archivo .env ubicado junto a este docker-compose.yml (no se sube a GitHub)
-        VITE_SUPABASE_URL: ${VITE_SUPABASE_URL}
-        VITE_SUPABASE_ANON_KEY: ${VITE_SUPABASE_ANON_KEY}
+  api:
+    build: ./backend
+    container_name: api_pedidosaxion
+    restart: always
+    environment:
+      - DB_PATH=/data/pedidos.db
+    volumes:
+      - ./data:/data          # SQLite en el host: ./data/pedidos.db (hacer backup de esta carpeta)
+    # Sin "ports": solo accesible desde nginx por la red interna de Docker
+
+  web:
+    build: .
     container_name: web_pedidosaxion
     restart: always
+    depends_on:
+      - api
     ports:
       - "1013:80"

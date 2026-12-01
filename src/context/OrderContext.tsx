@@ -1,5 +1,5 @@
 import React, { createContext, useState, useContext, useEffect } from 'react';
-import { supabase } from '../lib/supabase';
+import { api } from '../lib/api';
 
 export type PaymentMethod = 'Efectivo' | 'Mercado Pago' | 'Cuenta DNI' | 'Tarj. de Debito' | 'Tarj. de Crédito' | 'Otros';
 
@@ -106,17 +106,9 @@ export const OrderProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const fetchOrders = async () => {
     try {
-      const { data: pendingOrders, error: pendingError } = await supabase
-        .from('orders')
-        .select('*')
-        .eq('status', 'pending');
-
-      if (pendingError) throw pendingError;
+      const pendingOrders = await api.listOrders('pending');
 
       if (pendingOrders) {
-        // Add logging to debug the data
-        console.log('Pending orders from DB:', pendingOrders);
-
         setOrders(pendingOrders.map(order => ({
           ...order,
           timestamp: new Date(order.created_at),
@@ -130,18 +122,13 @@ export const OrderProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       }
 
       // Similar changes for processed orders
-      const { data: processedOrdersData, error: processedError } = await supabase
-        .from('orders')
-        .select('*')
-        .eq('status', 'processed');
-
-      if (processedError) throw processedError;
+      const processedOrdersData = await api.listOrders('processed');
 
       if (processedOrdersData) {
         setProcessedOrders(processedOrdersData.map(order => ({
           ...order,
           timestamp: new Date(order.created_at),
-          processedAt: order.processed_at ? new Date(order.processed_at) : new Date(order.updated_at || order.created_at),
+          processedAt: order.processed_at ? new Date(order.processed_at) : new Date(order.created_at),
           items: order.items,
           customerName: order.customer_name || 'Sin nombre', // Add fallback
           paymentMethod: order.payment_method || 'Efectivo', // Ensure payment method is mapped correctly
@@ -262,7 +249,6 @@ export const OrderProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const completeOrder = async (customerName: string, paymentMethod: PaymentMethod, observations?: string): Promise<Order> => {
     // Si no se selecciona método de pago, usar "Efectivo"
     const finalPaymentMethod = paymentMethod || 'Efectivo';
-    console.log('Saving order with customer:', customerName);
     const completedOrder = {
       ...currentOrder,
       customerName,
@@ -274,21 +260,13 @@ export const OrderProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     };
     
     try {
-      const { data, error } = await supabase
-        .from('orders')
-        .insert([{
-          customer_name: customerName,
-          payment_method: finalPaymentMethod, // <--- usa el método final aquí
-          total: completedOrder.total,
-          items: completedOrder.items,
-          status: 'pending',
-          authorization_status: 'pending',
-          observations: observations || ''
-        }])
-        .select()
-        .single();
-
-      if (error) throw error;
+      const data = await api.createOrder({
+        customer_name: customerName,
+        payment_method: finalPaymentMethod,
+        total: completedOrder.total,
+        items: completedOrder.items,
+        observations: observations || ''
+      });
 
       const newOrder = {
         ...completedOrder,
@@ -310,15 +288,10 @@ export const OrderProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     const orderToProcess = orders.find(order => order.id === orderId);
     if (orderToProcess && orderToProcess.authorizationStatus === 'authorized') {
       try {
-        const { error } = await supabase
-          .from('orders')
-          .update({ 
-            status: 'processed',
-            processed_at: new Date().toISOString()
-          })
-          .eq('id', orderId);
-
-        if (error) throw error;
+        await api.updateOrder(orderId, {
+          status: 'processed',
+          processed_at: new Date().toISOString()
+        });
 
         const processedOrder = { 
           ...orderToProcess, 
@@ -335,12 +308,7 @@ export const OrderProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const authorizeOrder = async (orderId: string) => {
     try {
-      const { error } = await supabase
-        .from('orders')
-        .update({ authorization_status: 'authorized' })
-        .eq('id', orderId);
-
-      if (error) throw error;
+      await api.updateOrder(orderId, { authorization_status: 'authorized' });
 
       setOrders(prevOrders => prevOrders.map(order => 
         order.id === orderId 
@@ -354,12 +322,7 @@ export const OrderProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const rejectOrder = async (orderId: string) => {
     try {
-      const { error } = await supabase
-        .from('orders')
-        .update({ authorization_status: 'rejected' })
-        .eq('id', orderId);
-
-      if (error) throw error;
+      await api.updateOrder(orderId, { authorization_status: 'rejected' });
 
       setOrders(prevOrders => prevOrders.map(order => 
         order.id === orderId 
@@ -373,15 +336,10 @@ export const OrderProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const updateOrder = async (orderId: string, updatedOrder: Partial<Order>) => {
     try {
-      const { error } = await supabase
-        .from('orders')
-        .update({
-          items: updatedOrder.items,
-          total: updatedOrder.total
-        })
-        .eq('id', orderId);
-
-      if (error) throw error;
+      await api.updateOrder(orderId, {
+        items: updatedOrder.items,
+        total: updatedOrder.total
+      });
 
       setOrders(prevOrders => prevOrders.map(order => 
         order.id === orderId
