@@ -70,7 +70,8 @@ cd /srv/docker/pedidosaxion
 cp .env.example .env
 nano .env        # completar SMTP_HOST y SMTP_PASSWORD (dicen COMPLETAR); el resto va tal cual
 chmod 600 .env
-docker compose config | grep -E "host_ip|published|source:|SMTP_|MAIL_FROM|PUBLIC_URL|name: mail_net"
+# Ojo: sin SMTP_PASSWORD en el grep, que "config" la imprime en claro
+docker compose config | grep -E "host_ip|published|source:|SMTP_HOST|SMTP_PORT|SMTP_SECURITY|SMTP_USER|MAIL_FROM|PUBLIC_URL|name: mail_net"
 ```
 
 Tiene que mostrar `127.0.0.1` / `3022` / `/srv/storage/pedidosaxion` / el host SMTP del proveedor /
@@ -80,8 +81,38 @@ Tiene que mostrar `127.0.0.1` / `3022` / `/srv/storage/pedidosaxion` / el host S
 
 | Variable | Qué poner |
 |---|---|
-| `SMTP_HOST` | el SMTP del proveedor de `rivaras-a@rivara.com.ar` (ej. `smtp.gmail.com`, `smtp.office365.com`, `mail.rivara.com.ar`) |
-| `SMTP_PASSWORD` | la contraseña de esa casilla. En Gmail y Microsoft 365 con 2FA hace falta una **contraseña de aplicación**, no la del usuario |
+| `SMTP_HOST` | `smtp.office365.com` — la casilla está en **Microsoft 365** |
+| `SMTP_PASSWORD` | la contraseña de la casilla. Con MFA hace falta una **contraseña de aplicación**, no la del usuario |
+
+Antes de completar nada, comprobar que el tenant deja autenticar y que el 587 de salida no está
+bloqueado (no toca nada, y la contraseña se tipea, no queda en el historial):
+
+```bash
+python3 -c "
+import smtplib, getpass
+s = smtplib.SMTP('smtp.office365.com', 587, timeout=20)
+s.starttls()
+s.login('rivaras-a@rivara.com.ar', getpass.getpass('Contrasena: '))
+print('AUTH OK')
+s.quit()"
+```
+
+Verificado el 02/12/2026: **`AUTH OK`**.
+
+> ⏳ **Pendiente con fecha: Microsoft apaga la autenticación básica de SMTP AUTH a fin de
+> diciembre de 2026** (ya viene deshabilitada por defecto en los tenants existentes; la fecha se
+> movió dos veces, confirmar con el administrador del tenant de Rivara). Cuando eso pase, el
+> usuario y contraseña dejan de servir y los mails fallan **en silencio** — sale en background y
+> solo se loguea. Los dos reemplazos, por orden de preferencia:
+>
+> 1. **Mailgun con el dominio de Rivara**: dar de alta `rivara.com.ar` (o `mail.rivara.com.ar`) en
+>    Mailgun, sus TXT de SPF/DKIM en el DNS de Rivara, y un relay propio para esta app (o
+>    `sender_dependent_relayhost_maps` en el relay compartido — pero ese relay lo usan las otras
+>    apps, así que es preferible no tocarlo). No depende de Microsoft y no suma secretos al VPS.
+> 2. **M365 con OAuth2**: app registrada en Entra ID con `Mail.Send` acotado a ese buzón por
+>    Application Access Policy, y el mailer pasando a XOAUTH2 o a Graph `/sendMail`.
+>
+> Mientras tanto, dejar un recordatorio: si los mails dejan de llegar en enero, mirar esto primero.
 
 `SMTP_USER` y `MAIL_FROM` tienen que ser **la misma** dirección: casi todos los proveedores
 rechazan un remitente distinto de la casilla autenticada.
@@ -216,7 +247,7 @@ no del relay del VPS.
 |---|---|
 | `502 Bad Gateway` | el contenedor `pedidosaxion` no está en `127.0.0.1:3022`: `docker compose ps`, `docker compose logs web` |
 | Los mails no llegan | correr `docker compose exec api python -m app.probar_mail <destino>`: muestra el error que la app se tragó |
-| `SMTPAuthenticationError` | usuario o contraseña mal. Con 2FA hace falta **contraseña de aplicación**, no la del usuario |
+| `SMTPAuthenticationError` | usuario o contraseña mal. Con 2FA hace falta **contraseña de aplicación**, no la del usuario. **Si empezó a pasar de un día para el otro (enero 2027 o después), es el apagado de la autenticación básica de Microsoft** — ver el aviso de la sección 3 |
 | `SMTPSenderRefused` | `MAIL_FROM` distinto de `SMTP_USER`, o el proveedor no deja mandar con ese remitente |
 | El envío queda colgado y corta a los 30 s | el puerto de salida está bloqueado. Probar `nc -vz <SMTP_HOST> 587` desde el host; muchos proveedores de VPS bloquean el **25** de salida (el 587 suele estar abierto) |
 | `SSLCertVerificationError` | `SMTP_HOST` no coincide con el nombre del certificado del proveedor: usar el host exacto que documenta |

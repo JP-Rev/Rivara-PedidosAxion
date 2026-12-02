@@ -81,6 +81,9 @@ ProductCards, CartSheet, EditarProducto, EtiquetasABM, ui), `context/` (Auth, Pr
   `SMTP_PASSWORD`). `SMTP_USER` y `MAIL_FROM` tienen que coincidir. La contraseña vive solo en el
   `.env` del servidor. Si se vuelve al relay, el remitente tiene que ser `@mail.frodosoft.com.ar`.
 - Un fallo de envío **no se ve**: sale en background y solo se loguea. Probar con `app.probar_mail`.
+- ⏳ La casilla es de **Microsoft 365** (`smtp.office365.com:587`) y Microsoft apaga la
+  autenticación básica de SMTP AUTH a fin de diciembre de 2026: hay que pasar a Mailgun con el
+  dominio de Rivara o a OAuth2. Ver el aviso en `docs/migracion-vps.md` sección 3.
 - No poner `name:` en el compose: cambiaría el nombre del proyecto y chocaría con los
   `container_name` existentes.
 - Pendiente: un «Failed to fetch» al aplicar el PDF en la intranet nunca se diagnosticó (pedir
