@@ -1,20 +1,34 @@
+# Axion Pedidos: nginx (frontend + proxy /api) + FastAPI con SQLite.
+#
+# Todo lo que cambia entre servidores sale del .env (ver .env.example):
+#   - Intranet Rivara (192.168.0.200): sirven los valores por defecto de abajo.
+#   - VPS Hostinger: ver docs/migracion-vps.md (puerto en loopback, /srv/storage, relay mail_net).
+#
+# Los valores por defecto son los de la intranet A PROPOSITO: asi un "git pull" en el servidor
+# actual no cambia de carpeta de datos (la base "desapareceria") ni de puerto.
+# Sin "name:" a proposito: el proyecto toma el nombre de la carpeta, como hasta ahora. Cambiarlo
+# haria que Compose intente crear contenedores nuevos con el mismo container_name y falle.
+
 services:
   api:
     build: ./backend
     container_name: pedidosaxion_server
     restart: always
     environment:
-      DB_PATH: /data/pedidosaxion.db
-      # Relay interno de correo (Rivara-Infraestructura/notificador). Sin credenciales.
-      SMTP_HOST: notificador
-      SMTP_PORT: "25"
-      MAIL_FROM: rivaras-a@rivara.com.ar
-      # URL con la que el usuario abre la app; se usa en los links de los mails
+      TZ: America/Argentina/Buenos_Aires
+      DB_PATH: ${DB_PATH:-/data/pedidosaxion.db}
+      IMAGES_DIR: ${IMAGES_DIR:-}                 # vacio = carpeta "imagenes" al lado de la base
+      # Relay SMTP interno, sin usuario ni contrasena (ver backend/app/mailer.py)
+      SMTP_HOST: ${SMTP_HOST:-notificador}
+      SMTP_PORT: ${SMTP_PORT:-25}
+      MAIL_FROM: ${MAIL_FROM:-rivaras-a@rivara.com.ar}
+      MAIL_FROM_NAME: ${MAIL_FROM_NAME:-Axion Pedidos}
+      # URL publica (links de los mails) y cookie solo-HTTPS
       PUBLIC_URL: ${PUBLIC_URL}
       COOKIE_SECURE: ${COOKIE_SECURE:-false}
     volumes:
-      - /storage/pedidosaxion:/data        # el DIRECTORIO, nunca el .db suelto
-    networks: [default, correo]           # default explicito: sin el, nginx no ve la API
+      - ${DATA_DIR:-/storage/pedidosaxion}:/data   # el DIRECTORIO, nunca el .db suelto
+    networks: [default, correo]                     # default explicito: sin el, nginx no ve la API
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
       interval: 30s
@@ -28,7 +42,9 @@ services:
     depends_on:
       - api
     ports:
-      - "1013:80"
+      # Intranet: 0.0.0.0:1013. VPS: 127.0.0.1:3022 (solo el nginx del host entra; UFW NO protege
+      # los puertos que publica Docker, lo que decide si algo queda expuesto es esta linea)
+      - "${WEB_BIND:-0.0.0.0}:${WEB_PORT:-1013}:80"
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1/"]
       interval: 30s
@@ -36,5 +52,8 @@ services:
       retries: 3
 
 networks:
+  # Red del relay de correo, la crea el operador del servidor (no este compose).
+  # Intranet: "correo" (notificador). VPS: "mail_net" (mail -> Mailgun).
   correo:
     external: true
+    name: ${MAIL_NETWORK:-correo}

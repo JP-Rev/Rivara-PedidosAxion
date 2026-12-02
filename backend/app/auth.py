@@ -31,8 +31,17 @@ def utcnow() -> datetime:
 
 
 def client_ip(request: Request) -> str:
-    # nginx manda X-Real-IP; la API no esta expuesta fuera de la red de Docker
-    return request.headers.get("x-real-ip") or (request.client.host if request.client else "?")
+    """IP real del visitante, para los limites de intentos.
+
+    - VPS (Cloudflare -> nginx del host -> nginx del contenedor -> API): Cloudflare manda la IP
+      del visitante en CF-Connecting-IP. Sin esto, todos los clientes compartirian la IP de
+      Cloudflare y el limite de login bloquearia a todo el mundo a la vez.
+    - Intranet (sin Cloudflare): el nginx del contenedor manda X-Real-IP.
+    La API nunca esta expuesta directo: solo la alcanza el nginx del contenedor.
+    """
+    return (request.headers.get("cf-connecting-ip")
+            or request.headers.get("x-real-ip")
+            or (request.client.host if request.client else "?"))
 
 
 def normalize_email(v: str) -> str:

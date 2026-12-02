@@ -18,25 +18,34 @@ recalcula el servidor con el catálogo vigente.
 
 ## Catálogo
 
+Para agentes (Claude Code): ver [`CLAUDE.md`](CLAUDE.md).
+
 El admin sube en **Productos → Subir PDF** el «Listado de precios» exportado del sistema
 (RUBRO / FAMILIA / código / descripción / impuestos / precio). Antes de aplicar se ve un resumen
 de altas, bajas y cambios de precio. Las fotos, los destacados y los productos ocultos se
 conservan entre importaciones (van por código).
 
-## Despliegue (192.168.0.200)
+## Despliegue
+
+Toda la configuración va en `.env` (plantilla en [`.env.example`](.env.example), con un bloque para
+cada servidor).
+
+- **VPS Hostinger (internet):** runbook completo en [`docs/migracion-vps.md`](docs/migracion-vps.md)
+  — puerto en loopback detrás del nginx del host, Cloudflare, relay `mail`, datos en `/srv/storage`.
+- **Intranet Rivara (192.168.0.200):** los valores por defecto del compose son los de la intranet.
 
 ```bash
-cp .env.example .env && nano .env      # PUBLIC_URL
-sudo mkdir -p /storage/pedidosaxion
+cp .env.example .env && nano .env      # elegir el bloque del servidor
 docker compose up -d --build
 docker compose exec api python -m app.crear_admin tu@email.com "Tu Nombre"
+docker compose exec api python -m app.cargar_fotos     # fotos CC0 de Comidas (opcional)
 ```
 
-Datos: `/storage/pedidosaxion/pedidosaxion.db` y `/storage/pedidosaxion/imagenes/`.
-Backup de la base (nunca `cp` del `.db` vivo):
+Copia consistente de la base (nunca `cp` del `.db` vivo):
 
 ```bash
-docker exec pedidosaxion_server python -c "import sqlite3; s=sqlite3.connect('/data/pedidosaxion.db'); d=sqlite3.connect('/data/backup.db'); s.backup(d)"
+docker compose exec api python -m app.exportar /data/backup-$(date +%F).db
+docker compose exec api python -m app.exportar --conteos
 ```
 
 ## Desarrollo

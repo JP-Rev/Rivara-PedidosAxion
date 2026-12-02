@@ -1,9 +1,13 @@
 """
-Envio de correo por el relay interno `notificador` (Rivara-Infraestructura).
+Envio de correo por un relay SMTP interno, sin usuario ni contrasena.
 
-El relay no pide usuario ni contrasena y no usa TLS: la conexion es interna a la
-red Docker `correo`. Por eso aca NO hay login() ni starttls(), y no hace falta
-ningun secreto en el .env de esta app.
+- Intranet Rivara: relay `notificador` (red Docker `correo`), remitente rivaras-a@rivara.com.ar.
+- VPS Hostinger:   relay `mail` (Postfix -> Mailgun, red Docker `mail_net`),
+                   remitente OBLIGATORIO @mail.frodosoft.com.ar (Mailgun rechaza otro dominio).
+
+En los dos casos el relay solo es alcanzable desde su red Docker y no pide TLS ni login:
+por eso aca NO hay login() ni starttls(), y no hace falta ningun secreto en el .env.
+Host, puerto y remitente salen del .env (SMTP_HOST, SMTP_PORT, MAIL_FROM).
 """
 import html
 import logging

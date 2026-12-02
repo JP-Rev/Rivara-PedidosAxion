@@ -100,7 +100,9 @@ CREATE TABLE IF NOT EXISTS product_images (
 );
 """
 
-IMAGES_DIR = os.path.join(os.path.dirname(DB_PATH) or ".", "imagenes")
+# Fotos de productos. Por defecto, al lado de la base; en el VPS la base va en database/ y las
+# fotos aparte (IMAGES_DIR=/data/imagenes), segun la convencion de /srv/storage.
+IMAGES_DIR = os.getenv("IMAGES_DIR") or os.path.join(os.path.dirname(DB_PATH) or ".", "imagenes")
 
 
 def _migrate(conn: sqlite3.Connection) -> None:
