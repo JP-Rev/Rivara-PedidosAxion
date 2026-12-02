@@ -65,6 +65,24 @@ CREATE TABLE IF NOT EXISTS category_settings (rubro TEXT PRIMARY KEY, pedido INT
 
 CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT);
 
+-- Etiquetas (ABM del admin). Dos tipos:
+--   suave: "Más vendido", "Nuevo"...     promo: "2x1", "Oferta", "Black Friday"...
+CREATE TABLE IF NOT EXISTS labels (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    tipo       TEXT NOT NULL CHECK (tipo IN ('suave', 'promo')),
+    texto      TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    UNIQUE (tipo, texto)
+);
+
+-- Que etiqueta de cada tipo lleva cada producto (va por codigo: sobrevive al PDF).
+-- Al borrar una etiqueta del ABM, se quita sola de los productos (SET NULL).
+CREATE TABLE IF NOT EXISTS product_tags (
+    codigo   TEXT PRIMARY KEY,
+    suave_id INTEGER REFERENCES labels(id) ON DELETE SET NULL,
+    promo_id INTEGER REFERENCES labels(id) ON DELETE SET NULL
+);
+
 -- Ajustes manuales del admin sobre lo que vino en el PDF (NULL = usar el valor del PDF).
 -- El precio es provisorio: al importar un PDF nuevo se borra. Rubro y familia se conservan.
 CREATE TABLE IF NOT EXISTS product_overrides (
@@ -106,6 +124,21 @@ FROM products p LEFT JOIN product_overrides o ON o.codigo = p.codigo;
 """
 
 
+ETIQUETAS_INICIALES = [("suave", "Más vendido"), ("suave", "Nuevo"), ("suave", "Casero"),
+                       ("promo", "2x1"), ("promo", "Oferta"), ("promo", "Combo")]
+
+
+def _sembrar_etiquetas(conn: sqlite3.Connection) -> None:
+    """Carga unas etiquetas de ejemplo UNA sola vez (si despues el admin las borra, no vuelven)."""
+    if conn.execute("SELECT 1 FROM settings WHERE key = 'labels_seeded'").fetchone():
+        return
+    from datetime import datetime, timezone
+    now = datetime.now(timezone.utc).isoformat()
+    conn.executemany("INSERT OR IGNORE INTO labels (tipo, texto, created_at) VALUES (?, ?, ?)",
+                     [(t, x, now) for t, x in ETIQUETAS_INICIALES])
+    conn.execute("INSERT INTO settings (key, value) VALUES ('labels_seeded', '1')")
+
+
 def init_db() -> None:
     os.makedirs(os.path.dirname(DB_PATH) or ".", exist_ok=True)
     os.makedirs(IMAGES_DIR, exist_ok=True)
@@ -114,6 +147,7 @@ def init_db() -> None:
         conn.executescript(SCHEMA)
         _migrate(conn)
         conn.executescript(VISTA_CATALOGO)
+        _sembrar_etiquetas(conn)
 
 
 @contextmanager

@@ -4,7 +4,7 @@ import type { Producto } from '../lib/api';
 import { useOrder } from '../context/OrderContext';
 import { formatPrice } from '../utils/formatters';
 import { useCartUI } from './Layout';
-import { ProductImage } from './ui';
+import { EtiquetasFoto, ProductImage } from './ui';
 
 const Stepper: React.FC<{ p: Producto; qty: number; grande?: boolean }> = ({ p, qty, grande }) => {
   const { setQty } = useOrder();
@@ -39,7 +39,9 @@ export const ProductCard: React.FC<{ p: Producto }> = ({ p }) => {
   const qty = qtyOf(p.codigo);
   return (
     <div className="bg-white rounded-3xl p-2.5 pb-3 shadow-card flex flex-col">
-      <ProductImage src={p.imagen} alt={p.descripcion} tinte={p.rubro} className="aspect-[4/3] rounded-2xl" />
+      <ProductImage src={p.imagen} alt={p.descripcion} tinte={p.rubro} className="aspect-[4/3] rounded-2xl">
+        <EtiquetasFoto suave={p.etiquetas.suave} promo={p.etiquetas.promo} chica />
+      </ProductImage>
       <div className="px-1 pt-3 flex-1">
         <div className="text-[15px] font-bold leading-[1.3] text-ink line-clamp-2 min-h-[39px]">{p.descripcion}</div>
         {p.familia && <div className="text-[13px] text-muted mt-0.5 truncate">{p.familia}</div>}
@@ -65,7 +67,9 @@ export const FeaturedCard: React.FC<{ p: Producto }> = ({ p }) => {
   const qty = qtyOf(p.codigo);
   return (
     <article className="bg-white rounded-3xl overflow-hidden shadow-card">
-      <ProductImage src={p.imagen} alt={p.descripcion} tinte={p.rubro} className="aspect-[16/9]" iconSize={40} />
+      <ProductImage src={p.imagen} alt={p.descripcion} tinte={p.rubro} className="aspect-[16/9]" iconSize={40}>
+        <EtiquetasFoto suave={p.etiquetas.suave} promo={p.etiquetas.promo} />
+      </ProductImage>
       <div className="p-4 flex items-end justify-between gap-3">
         <div className="min-w-0">
           <h3 className="m-0 text-lg font-extrabold leading-tight text-ink">{p.descripcion}</h3>

@@ -1,12 +1,11 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo } from 'react';
 import { ChevronRight } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useProducts } from '../context/ProductContext';
-import { normalizar } from '../utils/formatters';
 import RubroPills from '../components/RubroPills';
-import { CartBar, FeaturedCard, GridSkeleton, ProductCard } from '../components/ProductCards';
-import { EmptyState, SearchBox } from '../components/ui';
+import { CartBar, FeaturedCard, GridSkeleton } from '../components/ProductCards';
+import { EmptyState } from '../components/ui';
 
 const saludo = () => {
   const h = new Date().getHours();
@@ -29,18 +28,12 @@ const HomePage: React.FC = () => {
   const { user } = useAuth();
   const { pedibles, rubros, loading, error } = useProducts();
   const navigate = useNavigate();
-  const [q, setQ] = useState('');
 
   const destacados = useMemo(() => {
     const d = pedibles.filter((p) => p.destacado);
     // Si el mostrador todavia no eligio destacados, se muestran los que tienen foto
     return d.length ? d : pedibles.filter((p) => p.imagen).slice(0, 6);
   }, [pedibles]);
-
-  const resultados = useMemo(() => {
-    const n = normalizar(q.trim());
-    return n ? pedibles.filter((p) => normalizar(p.descripcion).includes(n)).slice(0, 40) : [];
-  }, [q, pedibles]);
 
   const nombre = user?.name.split(' ')[0] ?? '';
 
@@ -49,25 +42,10 @@ const HomePage: React.FC = () => {
       <div className="px-5 pt-1 text-base leading-snug">
         {saludo()}{nombre && `, ${nombre}`}! <strong className="font-extrabold">¿Qué vas a pedir hoy?</strong>
       </div>
-      <div className="px-5 pt-3.5">
-        <SearchBox value={q} onChange={setQ} placeholder="Buscar productos" />
-      </div>
 
       {error && <div className="mx-5 mt-4 p-3.5 rounded-2xl bg-danger-bg text-danger text-sm font-semibold">{error}</div>}
 
-      {q.trim() ? (
-        <div className="px-5 pt-5">
-          <h2 className="m-0 mb-3.5 text-xl font-bold text-ink-2">Resultados</h2>
-          {resultados.length ? (
-            <div className="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-x-3.5 gap-y-4">
-              {resultados.map((p) => <ProductCard key={p.codigo} p={p} />)}
-            </div>
-          ) : (
-            <EmptyState title="Sin resultados" text="Probá con otra palabra." />
-          )}
-        </div>
-      ) : (
-        <>
+      <>
           <div className="mt-5">
             <SectionTitle title="Categorías" to="/pedido" link="Ver todo" />
             <div className="-mt-4">
@@ -99,8 +77,7 @@ const HomePage: React.FC = () => {
               )}
             </div>
           </div>
-        </>
-      )}
+      </>
       <CartBar />
     </div>
   );

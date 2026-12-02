@@ -1,12 +1,14 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useProducts } from '../context/ProductContext';
 import { formatPrice, normalizar, plural } from '../utils/formatters';
-import { EmptyState, PageTitle, SearchBox } from '../components/ui';
+import { EmptyState, PageTitle } from '../components/ui';
 
 // Lista de precios del cliente. Sin codigos: el cliente busca por descripcion.
 const PriceListPage: React.FC = () => {
   const { productos, loading, updatedAt } = useProducts();
-  const [q, setQ] = useState('');
+  const [params] = useSearchParams();
+  const q = params.get('q') ?? '';          // lo escribe el buscador del encabezado
 
   const filas = useMemo(() => {
     const n = normalizar(q.trim());
@@ -21,9 +23,7 @@ const PriceListPage: React.FC = () => {
         title="Lista de precios"
         sub={`${plural(productos.length, 'producto', 'productos')}${updatedAt ? ` · actualizada el ${new Date(updatedAt).toLocaleDateString('es-AR')}` : ''}`}
       />
-      <div className="sticky top-[76px] z-20 bg-white/95 pt-3.5 pb-3">
-        <SearchBox value={q} onChange={setQ} placeholder="Buscar un producto" />
-      </div>
+      <div className="h-4" />
       {loading ? (
         <div className="space-y-2 animate-pulse">{Array.from({ length: 8 }).map((_, i) => <div key={i} className="h-14 rounded-xl bg-field" />)}</div>
       ) : filas.length === 0 ? (

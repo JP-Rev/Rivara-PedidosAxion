@@ -1,17 +1,17 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useProducts } from '../context/ProductContext';
 import { normalizar, plural } from '../utils/formatters';
 import RubroPills from '../components/RubroPills';
 import { CartBar, GridSkeleton, ProductCard } from '../components/ProductCards';
-import { EmptyState, SearchBox } from '../components/ui';
+import { EmptyState } from '../components/ui';
 import type { Producto } from '../lib/api';
 
 // Todos los productos pedibles, por rubro y agrupados por familia (como en el sistema)
 const OrderPage: React.FC = () => {
   const { pedibles, rubros, loading, error } = useProducts();
   const [params, setParams] = useSearchParams();
-  const [q, setQ] = useState('');
+  const q = params.get('q') ?? '';          // lo escribe el buscador del encabezado
   const rubro = params.get('rubro');
   const rubroActual = rubros.find((r) => r.id === rubro);
 
@@ -35,17 +35,13 @@ const OrderPage: React.FC = () => {
   }, [lista, q, rubro, rubros]);
 
   const elegir = (id: string | null) => {
-    setQ('');
     setParams(id ? { rubro: id } : {}, { replace: true });
     window.scrollTo({ top: 0 });
   };
 
   return (
     <div className="max-w-[1120px] mx-auto">
-      <div className="sticky top-[76px] z-30 bg-white/95 pt-1">
-        <div className="px-5">
-          <SearchBox value={q} onChange={setQ} placeholder="Buscar productos" />
-        </div>
+      <div className="sticky top-[var(--hh)] z-30 bg-white/95">
         <RubroPills rubros={rubros} productos={pedibles} activo={q.trim() ? '__ninguno__' : rubro} onSelect={elegir} />
       </div>
 

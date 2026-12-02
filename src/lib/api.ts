@@ -65,6 +65,18 @@ export interface User {
   role: Role;
 }
 
+export interface Etiquetas {
+  suave: string | null;  // "Más vendido", "Nuevo"…
+  promo: string | null;  // "2x1", "Oferta"…
+}
+
+export interface Etiqueta {
+  id: number;
+  tipo: 'suave' | 'promo';
+  texto: string;
+  uso: number; // en cuantos productos esta puesta
+}
+
 export interface Producto {
   codigo: string;
   descripcion: string;
@@ -74,6 +86,7 @@ export interface Producto {
   pedido: boolean; // se puede pedir (su rubro esta habilitado)
   destacado: boolean; // publicitado en el inicio
   imagen: string | null;
+  etiquetas: Etiquetas;
 }
 
 export interface Rubro {
@@ -92,6 +105,7 @@ export interface ProductoAdmin extends Omit<Producto, 'pedido'> {
   impuestos: number;
   oculto: boolean;
   destacado: boolean;
+  etiqueta_ids: { suave: number | null; promo: number | null };
   editado: boolean;      // tiene precio/rubro/familia editados a mano
   precio_pdf: number;
   rubro_pdf: string;
@@ -174,6 +188,12 @@ export const api = {
   ajustarProducto: (codigo: string, ajustes: Ajustes) =>
     request<{ precio: number; rubro: string; familia: string; editado: boolean }>(
       `/admin/products/${enc(codigo)}/ajustes`, { method: 'PUT', body: JSON.stringify(ajustes) }),
+  ponerEtiquetas: (codigo: string, ids: { suave_id: number | null; promo_id: number | null }) =>
+    request<{ ok?: boolean }>(`/admin/products/${enc(codigo)}/etiquetas`, { method: 'PUT', body: JSON.stringify(ids) }),
+  etiquetas: () => request<Etiqueta[]>('/admin/labels'),
+  crearEtiqueta: (tipo: 'suave' | 'promo', texto: string) => post<Etiqueta>('/admin/labels', { tipo, texto }),
+  renombrarEtiqueta: (id: number, texto: string) => patch<Etiqueta>(`/admin/labels/${id}`, { texto }),
+  borrarEtiqueta: (id: number) => request<{ ok: boolean }>(`/admin/labels/${id}`, { method: 'DELETE' }),
   quitarAjustes: (codigo: string) =>
     request<{ ok: boolean }>(`/admin/products/${enc(codigo)}/ajustes`, { method: 'DELETE' }),
   subirImagen: (codigo: string, file: File) =>

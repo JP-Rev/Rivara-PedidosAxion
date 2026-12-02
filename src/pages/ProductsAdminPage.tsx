@@ -1,11 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Camera, Eye, EyeOff, FileUp, ImageOff, Pencil, Star } from 'lucide-react';
-import { api, CatalogoAdmin, ProductoAdmin, ResumenImportacion } from '../lib/api';
+import { api, CatalogoAdmin, Etiqueta, ProductoAdmin, ResumenImportacion } from '../lib/api';
 import { useProducts } from '../context/ProductContext';
 import { useToast } from '../context/ToastContext';
 import { formatPrice, normalizar, plural } from '../utils/formatters';
-import { EmptyState, PageTitle, ProductImage, SearchBox, Sheet, Toggle } from '../components/ui';
+import { EmptyState, EtiquetaPromo, EtiquetaSuave, PageTitle, ProductImage, SearchBox, Sheet, Toggle } from '../components/ui';
 import EditarProducto from '../components/EditarProducto';
+import EtiquetasABM from '../components/EtiquetasABM';
 
 type Filtro = 'todos' | 'destacados' | 'editados' | 'sin-foto' | 'ocultos';
 const POR_PAGINA = 60;
@@ -50,10 +51,13 @@ const ProductsAdminPage: React.FC = () => {
 
   // edicion de precio / rubro / familia
   const [editando, setEditando] = useState<ProductoAdmin | null>(null);
+  const [etiquetas, setEtiquetas] = useState<Etiqueta[]>([]);
 
   const cargar = useCallback(async () => {
     try {
-      setData(await api.catalogoAdmin());
+      const [c, e] = await Promise.all([api.catalogoAdmin(), api.etiquetas()]);
+      setData(c);
+      setEtiquetas(e);
       setError('');
     } catch (e: any) {
       setError(e.message);
@@ -213,6 +217,12 @@ const ProductsAdminPage: React.FC = () => {
         </Card>
       )}
 
+      {data && data.productos.length > 0 && (
+        <Card title="Etiquetas">
+          <EtiquetasABM etiquetas={etiquetas} avisar={toast} onCambio={() => { cargar(); refreshProducts(); }} />
+        </Card>
+      )}
+
       {data && data.productos.length === 0 ? (
         <EmptyState title="Todavía no cargaste productos" text="Subí el PDF del «Listado de precios» con el botón de arriba." />
       ) : data && (
@@ -260,10 +270,12 @@ const ProductsAdminPage: React.FC = () => {
                     <div className="text-xs text-muted mt-0.5 truncate">
                       Cód. {p.codigo} · {nombreRubro(p.rubro)}{p.familia && ` · ${p.familia}`}
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-1.5 flex-wrap">
                       <span className="text-sm font-extrabold text-primary">{formatPrice(p.precio)}</span>
                       {p.precio !== p.precio_pdf && <span className="text-xs text-muted line-through">{formatPrice(p.precio_pdf)}</span>}
                       {p.editado && <span className="px-1.5 py-px rounded-full text-[10px] font-extrabold uppercase bg-accent/10 text-accent">Editado</span>}
+                      {p.etiquetas.suave && <EtiquetaSuave texto={p.etiquetas.suave} chica />}
+                      {p.etiquetas.promo && <EtiquetaPromo texto={p.etiquetas.promo} chica />}
                     </div>
                   </button>
                   <div className="flex items-center gap-1 flex-none">
@@ -302,8 +314,10 @@ const ProductsAdminPage: React.FC = () => {
         <EditarProducto
           producto={editando}
           catalogo={data}
+          etiquetas={etiquetas}
           onClose={() => setEditando(null)}
           onGuardado={(msg) => { setEditando(null); toast(msg); cargar(); refreshProducts(); }}
+          onFoto={(msg) => { toast(msg); cargar(); refreshProducts(); }}
         />
       )}
 

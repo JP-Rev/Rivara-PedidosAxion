@@ -102,7 +102,7 @@ const UsersPage: React.FC = () => {
   return (
     <div className="max-w-[760px] mx-auto px-4 pt-1">
       <PageTitle title="Usuarios" sub={usuarios ? plural(usuarios.length, 'cuenta', 'cuentas') + (q.trim() ? ' encontradas' : '') : 'Cargando…'} />
-      <div className="sticky top-[76px] z-20 bg-white/95 pt-3.5 pb-3">
+      <div className="sticky top-[var(--hh)] z-20 bg-white/95 pt-3.5 pb-3">
         <SearchBox value={q} onChange={setQ} placeholder="Buscar por nombre o email" />
       </div>
       {error && <div className="mb-4 p-3.5 rounded-2xl bg-danger-bg text-danger text-sm font-semibold">{error}</div>}

@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import {
-  Archive, ClipboardList, Home, LogOut, Package, ShoppingBag, Tag, Users, UtensilsCrossed,
+  Archive, ClipboardList, Home, LogOut, Package, Search, ShoppingBag, Tag, Users, UtensilsCrossed, X,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useOrder } from '../context/OrderContext';
@@ -41,6 +41,55 @@ const Splash: React.FC = () => {
       <img src={logo} alt="Axion energy" className="w-[170px] h-auto" />
       <div className="mt-[22px] text-[15px] font-bold text-primary tracking-[0.08em] uppercase">Hacé tu pedido</div>
     </div>
+  );
+};
+
+// Buscador del encabezado (estilo Frávega: borde de color y boton con lupa a la derecha).
+// En Pedido y Precios filtra en vivo (?q=); desde el Inicio lleva a Pedido con lo buscado.
+const SearchBar: React.FC<{ className?: string }> = ({ className = '' }) => {
+  const { pathname } = useLocation();
+  const [params, setParams] = useSearchParams();
+  const navigate = useNavigate();
+  const enVivo = pathname === '/pedido' || pathname === '/prices';
+  const [local, setLocal] = useState('');
+  const valor = enVivo ? params.get('q') ?? '' : local;
+
+  const cambiar = (v: string) => {
+    if (!enVivo) return setLocal(v);
+    const p = new URLSearchParams(params);
+    if (v) p.set('q', v); else p.delete('q');
+    setParams(p, { replace: true });
+  };
+
+  const buscar = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (enVivo) return;
+    const q = local.trim();
+    setLocal('');
+    navigate(q ? `/pedido?q=${encodeURIComponent(q)}` : '/pedido');
+  };
+
+  return (
+    <form role="search" onSubmit={buscar} className={`relative ${className}`}>
+      <input
+        type="search"
+        value={valor}
+        onChange={(e) => cambiar(e.target.value)}
+        placeholder={pathname === '/prices' ? 'Buscá en la lista de precios' : 'Buscá en Axion Pedidos'}
+        aria-label="Buscar productos"
+        className="w-full h-12 pl-4 pr-[58px] rounded-xl border-[1.5px] border-primary bg-white text-base text-ink placeholder:text-muted-3 [&::-webkit-search-cancel-button]:hidden"
+      />
+      {valor && (
+        <button type="button" onClick={() => cambiar('')} aria-label="Limpiar búsqueda"
+                className="absolute right-[50px] top-1/2 -translate-y-1/2 w-9 h-9 flex items-center justify-center text-muted">
+          <X size={18} />
+        </button>
+      )}
+      <button type="submit" aria-label="Buscar"
+              className="absolute right-1 top-1 bottom-1 w-[42px] rounded-[9px] bg-primary hover:bg-primary-dark text-white flex items-center justify-center">
+        <Search size={19} strokeWidth={2.25} />
+      </button>
+    </form>
   );
 };
 
@@ -87,6 +136,13 @@ const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   // Cerrar el carrito al cambiar de pantalla
   useEffect(() => { setCartOpen(false); }, [pathname]);
 
+  // Alto del encabezado (--hh en index.css): en <html> para que tambien lo vean los avisos
+  useEffect(() => {
+    const html = document.documentElement;
+    html.classList.toggle('layout-admin', !!user && isAdmin);
+    html.classList.toggle('layout-cliente', !!user && !isAdmin);
+  }, [user, isAdmin]);
+
   const hoy = localIso(new Date());
   const pendientesHoy = orders.filter(
     (o) => o.authorizationStatus !== 'rejected' && localIso(o.timestamp) === hoy,
@@ -127,18 +183,19 @@ const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
     <CartUI.Provider value={{ open: () => setCartOpen(true) }}>
       <div className="min-h-dvh bg-white flex flex-col">
         <Splash />
-        <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md">
+        <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-line-soft">
           <div className="max-w-[1120px] mx-auto h-[76px] flex items-center gap-3.5 px-5">
             {/* Logo siempre visible arriba a la izquierda */}
             <Link to={inicio} aria-label="Ir al inicio" className="flex-none">
               <img src={logo} alt="Axion energy" className="h-[58px] w-auto" />
             </Link>
-            <div className="min-w-0 flex-1 border-l border-line pl-3.5">
+            <div className={`min-w-0 flex-1 border-l border-line pl-3.5 ${isAdmin ? '' : 'sm:flex-none sm:w-[170px]'}`}>
               <div className="text-xs font-extrabold uppercase tracking-[0.06em] text-accent">
                 {isAdmin ? 'Panel del personal' : `Hola, ${user.name.split(' ')[0]}`}
               </div>
               <div className="text-[15px] font-bold text-ink truncate mt-0.5">{SUBTITULOS[pathname] ?? ''}</div>
             </div>
+            {!isAdmin && <SearchBar className="hidden sm:block flex-1 max-w-[640px] mx-auto" />}
             {!isAdmin && (
               <button
                 onClick={() => setCartOpen(true)}
@@ -162,6 +219,12 @@ const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
               <LogOut size={20} />
             </button>
           </div>
+          {/* En el celular el buscador va abajo del logo, a todo el ancho */}
+          {!isAdmin && (
+            <div className="sm:hidden px-5 pb-3">
+              <SearchBar />
+            </div>
+          )}
         </header>
 
         <main className="flex-1 w-full pb-[180px]">{children}</main>

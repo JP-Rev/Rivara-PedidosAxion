@@ -38,7 +38,8 @@ export const ProductImage: React.FC<{
   tinte: string;
   className?: string;
   iconSize?: number;
-}> = ({ src, alt, tinte, className = '', iconSize = 28 }) => (
+  children?: React.ReactNode; // superpuesto (etiquetas)
+}> = ({ src, alt, tinte, className = '', iconSize = 28, children }) => (
   <div
     className={`relative overflow-hidden flex items-center justify-center text-primary ${className}`}
     style={{ background: tinteDe(tinte) }}
@@ -52,8 +53,34 @@ export const ProductImage: React.FC<{
         <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" />
       </svg>
     )}
+    {children}
   </div>
 );
+
+// Etiquetas del producto (dos estilos, como "12 sin interés" y "Black Friday")
+export const EtiquetaSuave: React.FC<{ texto: string; chica?: boolean }> = ({ texto, chica }) => (
+  <span className={`inline-flex items-center rounded-lg bg-tint text-primary font-extrabold uppercase leading-none tracking-[0.03em] shadow-[0_2px_6px_rgba(116,31,72,0.15)] ${
+    chica ? 'px-1.5 py-1 text-[9px]' : 'px-2 py-1.5 text-[10.5px]'}`}>
+    {texto}
+  </span>
+);
+
+export const EtiquetaPromo: React.FC<{ texto: string; chica?: boolean }> = ({ texto, chica }) => (
+  <span className={`inline-flex items-center rounded-lg bg-wine text-white font-extrabold uppercase leading-none tracking-[0.02em] border-2 border-accent shadow-[0_2px_8px_rgba(42,14,28,0.3)] ${
+    chica ? 'px-1.5 py-[3px] text-[9px]' : 'px-2 py-[5px] text-[10.5px]'}`}>
+    {texto}
+  </span>
+);
+
+// Las dos etiquetas sobre la foto: la suave a la izquierda, la promo a la derecha
+export const EtiquetasFoto: React.FC<{ suave: string | null; promo: string | null; chica?: boolean }> = ({
+  suave, promo, chica,
+}) => (suave || promo ? (
+  <div className="absolute inset-x-1.5 bottom-1.5 flex items-end justify-between gap-1 pointer-events-none">
+    <span className="min-w-0">{suave && <EtiquetaSuave texto={suave} chica={chica} />}</span>
+    <span className="min-w-0">{promo && <EtiquetaPromo texto={promo} chica={chica} />}</span>
+  </div>
+) : null);
 
 // Selector segmentado (Hoy / Fecha / Todas)
 export function Segmented<T extends string>({ value, options, onChange }: {

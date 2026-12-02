@@ -18,7 +18,7 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     <ToastContext.Provider value={show}>
       {children}
       {msg && (
-        <div className="fixed inset-x-4 top-[76px] z-[70] flex justify-center pointer-events-none" role="status">
+        <div className="fixed inset-x-4 top-[calc(var(--hh,76px)+8px)] z-[70] flex justify-center pointer-events-none" role="status">
           <div className="max-w-[440px] w-full px-4 py-3.5 rounded-2xl bg-ink text-white text-sm font-semibold shadow-nav flex items-center gap-2.5">
             <span className="w-2 h-2 rounded-full bg-accent flex-none" />
             {msg}

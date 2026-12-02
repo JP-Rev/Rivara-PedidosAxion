@@ -14,7 +14,7 @@ texto), porque algunas librerias invierten el orden cuando el precio tiene 5 cif
 import io
 import re
 from datetime import datetime, timezone
-from typing import Optional
+from typing import Literal, Optional
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
 from pydantic import BaseModel, Field
@@ -126,8 +126,13 @@ def _rubros(conn) -> list[dict]:
 def _productos(conn, incluir_ocultos: bool) -> list:
     return conn.execute(
         f"""SELECT p.*, i.filename, i.updated_at AS img_at, h.codigo IS NOT NULL AS oculto,
-                  f.codigo IS NOT NULL AS destacado, f.created_at AS destacado_at
+                  f.codigo IS NOT NULL AS destacado, f.created_at AS destacado_at,
+                  ls.texto AS etiqueta_suave, lp.texto AS etiqueta_promo,
+                  t.suave_id, t.promo_id
             FROM v_products p
+            LEFT JOIN product_tags t ON t.codigo = p.codigo
+            LEFT JOIN labels ls ON ls.id = t.suave_id
+            LEFT JOIN labels lp ON lp.id = t.promo_id
             LEFT JOIN product_images i ON i.codigo = p.codigo
             LEFT JOIN hidden_products h ON h.codigo = p.codigo
             LEFT JOIN featured_products f ON f.codigo = p.codigo
@@ -161,6 +166,7 @@ def listar(user: dict = Depends(current_user)):
             # destacado solo si ademas se puede pedir: no se publicita lo que no se vende
             "destacado": bool(r["destacado"]) and r["rubro"] in pedibles,
             "imagen": _image_url(r["filename"], r["img_at"]) if r["filename"] else None,
+            "etiquetas": {"suave": r["etiqueta_suave"], "promo": r["etiqueta_promo"]},
         } for r in rows],
     }
 
@@ -181,9 +187,11 @@ def listar_admin(_admin: dict = Depends(require_admin)):
             "familia": nombre_lindo(r["familia"]) if r["familia"] else "",
             "oculto": bool(r["oculto"]), "destacado": bool(r["destacado"]),
             # valores originales del PDF, para mostrar que cambio y poder volver
+            "etiqueta_ids": {"suave": r["suave_id"], "promo": r["promo_id"]},
             "editado": bool(r["editado"]), "precio_pdf": r["precio_pdf"], "rubro_pdf": r["rubro_pdf"],
             "familia_pdf": nombre_lindo(r["familia_pdf"]) if r["familia_pdf"] else "",
             "imagen": _image_url(r["filename"], r["img_at"]) if r["filename"] else None,
+            "etiquetas": {"suave": r["etiqueta_suave"], "promo": r["etiqueta_promo"]},
         } for r in rows],
     }
 
@@ -338,6 +346,101 @@ def quitar_ajustes(codigo: str, _admin: dict = Depends(require_admin)):
     with get_conn() as conn:
         conn.execute("DELETE FROM product_overrides WHERE codigo = ?", (codigo,))
     return {"ok": True}
+
+
+# ---------------------------------------------------------------------
+# Etiquetas: ABM y asignacion a productos
+# ---------------------------------------------------------------------
+
+Tipo = Literal["suave", "promo"]
+
+
+class EtiquetaIn(BaseModel):
+    tipo: Tipo
+    texto: str = Field(min_length=1, max_length=24)
+
+
+class EtiquetaPatch(BaseModel):
+    texto: str = Field(min_length=1, max_length=24)
+
+
+def _texto(t: str) -> str:
+    t = re.sub(r"\s+", " ", t).strip()
+    if not t:
+        raise HTTPException(400, "La etiqueta no puede quedar vacía")
+    return t
+
+
+@router.get("/admin/labels")
+def listar_etiquetas(_admin: dict = Depends(require_admin)):
+    with get_conn() as conn:
+        rows = conn.execute(
+            """SELECT l.*, (SELECT COUNT(*) FROM product_tags t
+                            WHERE t.suave_id = l.id OR t.promo_id = l.id) AS uso
+               FROM labels l ORDER BY l.tipo, l.texto COLLATE NOCASE"""
+        ).fetchall()
+    return [{"id": r["id"], "tipo": r["tipo"], "texto": r["texto"], "uso": r["uso"]} for r in rows]
+
+
+@router.post("/admin/labels", status_code=201)
+def crear_etiqueta(data: EtiquetaIn, _admin: dict = Depends(require_admin)):
+    texto = _texto(data.texto)
+    with get_conn() as conn:
+        if conn.execute("SELECT 1 FROM labels WHERE tipo = ? AND lower(texto) = lower(?)", (data.tipo, texto)).fetchone():
+            raise HTTPException(409, "Ya existe una etiqueta con ese texto")
+        cur = conn.execute("INSERT INTO labels (tipo, texto, created_at) VALUES (?, ?, ?)",
+                           (data.tipo, texto, datetime.now(timezone.utc).isoformat()))
+    return {"id": cur.lastrowid, "tipo": data.tipo, "texto": texto, "uso": 0}
+
+
+@router.patch("/admin/labels/{label_id}")
+def renombrar_etiqueta(label_id: int, data: EtiquetaPatch, _admin: dict = Depends(require_admin)):
+    texto = _texto(data.texto)
+    with get_conn() as conn:
+        row = conn.execute("SELECT * FROM labels WHERE id = ?", (label_id,)).fetchone()
+        if not row:
+            raise HTTPException(404, "Etiqueta no encontrada")
+        if conn.execute("SELECT 1 FROM labels WHERE tipo = ? AND lower(texto) = lower(?) AND id != ?",
+                        (row["tipo"], texto, label_id)).fetchone():
+            raise HTTPException(409, "Ya existe una etiqueta con ese texto")
+        conn.execute("UPDATE labels SET texto = ? WHERE id = ?", (texto, label_id))
+    return {"id": label_id, "tipo": row["tipo"], "texto": texto}
+
+
+@router.delete("/admin/labels/{label_id}")
+def borrar_etiqueta(label_id: int, _admin: dict = Depends(require_admin)):
+    with get_conn() as conn:
+        cur = conn.execute("DELETE FROM labels WHERE id = ?", (label_id,))  # SET NULL en product_tags
+        if cur.rowcount == 0:
+            raise HTTPException(404, "Etiqueta no encontrada")
+        conn.execute("DELETE FROM product_tags WHERE suave_id IS NULL AND promo_id IS NULL")
+    return {"ok": True}
+
+
+class EtiquetasProducto(BaseModel):
+    suave_id: Optional[int] = None   # null = sin etiqueta de ese tipo
+    promo_id: Optional[int] = None
+
+
+@router.put("/admin/products/{codigo}/etiquetas")
+def poner_etiquetas(codigo: str, data: EtiquetasProducto, _admin: dict = Depends(require_admin)):
+    with get_conn() as conn:
+        if not conn.execute("SELECT 1 FROM products WHERE codigo = ?", (codigo,)).fetchone():
+            raise HTTPException(404, "Producto no encontrado")
+        for campo, tipo in (("suave_id", "suave"), ("promo_id", "promo")):
+            lid = getattr(data, campo)
+            if lid is not None and not conn.execute(
+                    "SELECT 1 FROM labels WHERE id = ? AND tipo = ?", (lid, tipo)).fetchone():
+                raise HTTPException(400, f"La etiqueta elegida no es de tipo «{tipo}» o ya no existe")
+        if data.suave_id is None and data.promo_id is None:
+            conn.execute("DELETE FROM product_tags WHERE codigo = ?", (codigo,))
+        else:
+            conn.execute(
+                """INSERT INTO product_tags (codigo, suave_id, promo_id) VALUES (?, ?, ?)
+                   ON CONFLICT(codigo) DO UPDATE SET suave_id = excluded.suave_id, promo_id = excluded.promo_id""",
+                (codigo, data.suave_id, data.promo_id),
+            )
+    return {"codigo": codigo, "suave_id": data.suave_id, "promo_id": data.promo_id}
 
 
 class RubroPatch(BaseModel):
