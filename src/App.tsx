@@ -1,55 +1,60 @@
-import React from 'react';
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import HomePage from './pages/HomePage';
 import OrderPage from './pages/OrderPage';
-import CounterPage from './pages/CounterPage';
-import LoginPage from './pages/LoginPage';
-import ProcessedOrdersPage from './pages/ProcessedOrdersPage';
 import PriceListPage from './pages/PriceListPage';
-import Navbar from './components/Navbar';
-import Footer from './components/Footer';
-import SplashScreen from './components/SplashScreen';
+import CounterPage from './pages/CounterPage';
+import ProcessedOrdersPage from './pages/ProcessedOrdersPage';
+import ProductsAdminPage from './pages/ProductsAdminPage';
+import UsersPage from './pages/UsersPage';
+import LoginPage from './pages/LoginPage';
+import RegisterPage from './pages/RegisterPage';
+import ForgotPasswordPage from './pages/ForgotPasswordPage';
+import ResetPasswordPage from './pages/ResetPasswordPage';
+import Layout from './components/Layout';
+import Splash from './components/Splash';
 import ProtectedRoute from './components/ProtectedRoute';
-import { OrderProvider } from './context/OrderContext';
-import { ProductProvider } from './context/ProductContext';
 import { AuthProvider } from './context/AuthContext';
+import { ProductProvider } from './context/ProductContext';
+import { OrderProvider } from './context/OrderContext';
+import { ToastProvider } from './context/ToastContext';
+
+const user = (el: JSX.Element) => <ProtectedRoute role="user">{el}</ProtectedRoute>;
+const admin = (el: JSX.Element) => <ProtectedRoute role="admin">{el}</ProtectedRoute>;
 
 function App() {
   return (
     <Router>
-      <AuthProvider>
-        <ProductProvider>
-          <OrderProvider>
-            <SplashScreen />
-            <div className="min-h-screen bg-gray-50 flex flex-col">
-              <Navbar />
-              <div className="container mx-auto px-4 py-8 flex-1">
+      <Splash />
+      <ToastProvider>
+        <AuthProvider>
+          <ProductProvider>
+            <OrderProvider>
+              <Layout>
                 <Routes>
-                  <Route path="/" element={<OrderPage />} />
+                  {/* Publicas */}
                   <Route path="/login" element={<LoginPage />} />
-                  <Route path="/prices" element={<PriceListPage />} />
-                  <Route
-                    path="/counter"
-                    element={
-                      <ProtectedRoute>
-                        <CounterPage />
-                      </ProtectedRoute>
-                    }
-                  />
-                  <Route
-                    path="/processed"
-                    element={
-                      <ProtectedRoute>
-                        <ProcessedOrdersPage />
-                      </ProtectedRoute>
-                    }
-                  />
+                  <Route path="/registro" element={<RegisterPage />} />
+                  <Route path="/recuperar" element={<ForgotPasswordPage />} />
+                  <Route path="/restablecer" element={<ResetPasswordPage />} />
+
+                  {/* Cliente */}
+                  <Route path="/" element={user(<HomePage />)} />
+                  <Route path="/pedido" element={user(<OrderPage />)} />
+                  <Route path="/prices" element={user(<PriceListPage />)} />
+
+                  {/* Mostrador */}
+                  <Route path="/counter" element={admin(<CounterPage />)} />
+                  <Route path="/processed" element={admin(<ProcessedOrdersPage />)} />
+                  <Route path="/productos" element={admin(<ProductsAdminPage />)} />
+                  <Route path="/usuarios" element={admin(<UsersPage />)} />
+
+                  <Route path="*" element={<Navigate to="/" replace />} />
                 </Routes>
-              </div>
-              <Footer />
-            </div>
-          </OrderProvider>
-        </ProductProvider>
-      </AuthProvider>
+              </Layout>
+            </OrderProvider>
+          </ProductProvider>
+        </AuthProvider>
+      </ToastProvider>
     </Router>
   );
 }

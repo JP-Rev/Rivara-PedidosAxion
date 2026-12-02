@@ -2,44 +2,83 @@
 @tailwind components;
 @tailwind utilities;
 
+html, body {
+  margin: 0;
+  background: #ffffff;
+  color: #181C2E;
+  -webkit-tap-highlight-color: transparent;
+}
+
+a { color: #741F48; }
+a:hover { color: #5a1837; }
+
+button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible {
+  outline: 2px solid #E10185;
+  outline-offset: 2px;
+}
+input:focus, textarea:focus, select:focus {
+  outline: none;
+  border-color: #741F48 !important;
+  background-color: #fff !important;
+}
+
+/* Alto del encabezado fijo: lo usan las barras "pegajosas" de cada pantalla */
+.layout-admin { --hh: 77px; }
+.layout-cliente { --hh: 137px; }
+@media (min-width: 640px) { .layout-cliente { --hh: 77px; } }
+
 @layer utilities {
-  .hide-scrollbar::-webkit-scrollbar {
-    display: none;
-  }
-  
-  .hide-scrollbar {
-    -ms-overflow-style: none;
-    scrollbar-width: none;
-  }
+  .hide-scrollbar::-webkit-scrollbar { display: none; }
+  .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  .pb-safe { padding-bottom: env(safe-area-inset-bottom); }
 }
 
-body {
-  font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+@layer components {
+/* Campo de texto del diseño: gris claro, sin borde, radio 12 */
+.campo {
+  @apply w-full h-14 px-[18px] rounded-xl bg-field border-[1.5px] border-transparent text-base text-ink placeholder:text-muted-3;
+  -webkit-appearance: none;
+}
+/* Campo con borde (formularios de ingreso) */
+.campo-borde {
+  @apply w-full h-[52px] px-4 rounded-2xl bg-white border-[1.5px] border-line text-base font-medium text-ink;
+}
+.btn-primario {
+  @apply w-full h-14 rounded-2xl bg-primary text-white font-bold text-base hover:bg-primary-dark disabled:opacity-60 transition-colors;
+  box-shadow: 0 10px 24px rgba(116, 31, 72, 0.25);
+}
+.etiqueta {
+  @apply flex flex-col gap-2 text-[13px] font-bold text-ink-3;
+}
 }
 
-:root {
-  --primary: #2563EB;
-  --primary-light: #3B82F6;
-  --primary-dark: #1D4ED8;
-  --accent: #F97316;
-  --success: #10B981;
-  --warning: #F59E0B;
-  --error: #EF4444;
+/* ---------- Animacion de carga "Spot" (components/Splash.tsx) ---------- */
+.splash-spot {
+  fill: transparent;
+  stroke: #fff;
+  stroke-width: 2.5px;
+  stroke-dasharray: 900;
+  stroke-dashoffset: 900;
 }
-
-button, a {
-  transition: all 0.2s ease-in-out;
+.splash-on .splash-spot {
+  animation: spot-trazo 1.1s ease-in-out forwards, spot-relleno 0.45s ease-out 0.95s forwards;
 }
-
-.animate-pulse {
-  animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+.splash-bang { opacity: 0; transform-origin: 292px 130px; }
+.splash-on .splash-bang { animation: spot-bang 0.45s cubic-bezier(.34,1.56,.64,1) 1.25s forwards; }
+.splash-frase { opacity: 0; animation: spot-aparece 0.5s ease-out 1.45s forwards; }
+.splash-punto {
+  width: 8px; height: 8px; border-radius: 999px; background: rgba(255,255,255,.85);
+  animation: spot-punto 0.9s ease-in-out infinite;
 }
+@keyframes spot-trazo { to { stroke-dashoffset: 0; } }
+@keyframes spot-relleno { to { fill: #fff; stroke-width: 0; } }
+@keyframes spot-bang { from { opacity: 0; transform: scale(.3) rotate(-15deg); } to { opacity: 1; transform: none; } }
+@keyframes spot-aparece { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes spot-punto { 0%, 100% { transform: translateY(0); opacity: .5; } 50% { transform: translateY(-6px); opacity: 1; } }
 
-@keyframes pulse {
-  0%, 100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: .5;
-  }
+/* Quien pide menos movimiento: se muestra directo, sin dibujar */
+@media (prefers-reduced-motion: reduce) {
+  .splash-on .splash-spot { animation: none; fill: #fff; stroke-width: 0; }
+  .splash-on .splash-bang, .splash-frase { animation: none; opacity: 1; }
+  .splash-punto { animation: none; }
 }
