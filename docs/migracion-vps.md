@@ -49,7 +49,7 @@ Si el 3022 está ocupado, elegir otro libre de la tabla de `vps/servidor-base.md
 ```bash
 git clone https://github.com/JP-Rev/Rivara-PedidosAxion.git /srv/docker/pedidosaxion
 cd /srv/docker/pedidosaxion
-git checkout claude/hopeful-edison-epjlmh      # o main, si ya se mergeó
+git branch --show-current       # main
 git log --oneline -1
 ```
 
