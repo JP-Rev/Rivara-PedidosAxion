@@ -17,14 +17,24 @@ camino (`proyectos/monitoreos.md` sección 12 de ese repo).
 | Código | `/srv/docker/pedidosaxion` (clon de `JP-Rev/Rivara-PedidosAxion`) |
 | Datos | `/srv/storage/pedidosaxion/` → `database/pedidosaxion.db` + `imagenes/` |
 | Puerto | `127.0.0.1:3022` (verificar que esté libre, paso 1) |
-| Correo | relay `mail` del VPS (Postfix → Mailgun) por la red `mail_net`, remitente `noreply@mail.frodosoft.com.ar` |
+| Correo | SMTP propio de Rivara, autenticado (`rivaras-a@rivara.com.ar`) — **no** el relay del VPS, ver abajo |
 | HTTPS | Cloudflare (proxied, Full strict) + `snippets/ssl-origen.conf` del nginx del host |
 | Backups | los automáticos del VPS (`/srv/scripts`): toman todo lo que esté bajo `/srv/storage` |
 
 Qué cambia respecto de la intranet y por qué ya está resuelto en el código:
 
-- **Correo:** el compose toma red, host y remitente del `.env` (`MAIL_NETWORK`, `SMTP_HOST`, `MAIL_FROM`).
-  El mailer no usa usuario ni TLS, igual que con el relay `notificador`: el relay `mail` tampoco los pide.
+- **Correo — se decidió NO usar el relay del VPS.** Los mails tienen que salir de la casilla de
+  Rivara (`rivaras-a@rivara.com.ar`), y el relay `mail` sale por Mailgun, que **rechaza** cualquier
+  remitente que no sea `@mail.frodosoft.com.ar` (`vps/mail.md`, sección «Dominio y remitente»).
+  Así que la app se conecta directo al SMTP del proveedor de esa casilla, autenticada:
+  `SMTP_SECURITY=starttls` + `SMTP_USER` + `SMTP_PASSWORD` en el `.env` (ver `backend/app/mailer.py`).
+  - 🔴 `SMTP_PASSWORD` es el único secreto del despliegue: se escribe a mano en el `.env` del
+    servidor (`chmod 600`), nunca en el repo ni por chat. El backup de configuración del VPS
+    (`backup-config.sh`) ya cubre los `.env`.
+  - El certificado del servidor SMTP **se valida** (contexto TLS por defecto de Python).
+  - La API igual se suma a `mail_net`, para poder volver al relay cambiando solo el `.env`.
+  - Un fallo de envío no corta la operación del usuario (sale en background y se loguea), así que
+    después de levantar hay que probarlo a propósito: `python -m app.probar_mail <destino>`.
 - **IP real del visitante:** detrás de Cloudflare la API usa `CF-Connecting-IP` (`backend/app/auth.py`,
   `client_ip`). Sin eso todos compartirían la IP de Cloudflare y el límite de intentos de login
   bloquearía a todos a la vez.
@@ -58,13 +68,26 @@ git log --oneline -1
 ```bash
 cd /srv/docker/pedidosaxion
 cp .env.example .env
-nano .env        # dejar el bloque "VPS Hostinger" tal cual (o ajustar subdominio/puerto)
+nano .env        # completar SMTP_HOST y SMTP_PASSWORD (dicen COMPLETAR); el resto va tal cual
 chmod 600 .env
-docker compose config | grep -E "host_ip|published|source:|SMTP_HOST|MAIL_FROM|PUBLIC_URL|name: mail_net"
+docker compose config | grep -E "host_ip|published|source:|SMTP_|MAIL_FROM|PUBLIC_URL|name: mail_net"
 ```
 
-Tiene que mostrar `127.0.0.1` / `3022` / `/srv/storage/pedidosaxion` / `mail` /
-`noreply@mail.frodosoft.com.ar` / `https://...` / `mail_net`.
+Tiene que mostrar `127.0.0.1` / `3022` / `/srv/storage/pedidosaxion` / el host SMTP del proveedor /
+`starttls` / `rivaras-a@rivara.com.ar` / `https://...` / `mail_net`.
+
+🔴 Las dos variables a completar a mano son del correo:
+
+| Variable | Qué poner |
+|---|---|
+| `SMTP_HOST` | el SMTP del proveedor de `rivaras-a@rivara.com.ar` (ej. `smtp.gmail.com`, `smtp.office365.com`, `mail.rivara.com.ar`) |
+| `SMTP_PASSWORD` | la contraseña de esa casilla. En Gmail y Microsoft 365 con 2FA hace falta una **contraseña de aplicación**, no la del usuario |
+
+`SMTP_USER` y `MAIL_FROM` tienen que ser **la misma** dirección: casi todos los proveedores
+rechazan un remitente distinto de la casilla autenticada.
+
+Si el proveedor usa SSL implícito en el 465 en vez de STARTTLS en el 587:
+`SMTP_SECURITY=ssl` y `SMTP_PORT=465`.
 
 ## 4. Carpetas de datos
 
@@ -130,7 +153,18 @@ Si se trajeron datos, comparar los conteos con los de la intranet (paso 5a):
 docker compose exec api python -m app.exportar --conteos
 ```
 
-Confirmar que la API está en la red del relay:
+Probar el correo **antes** de dar la app por buena (un fallo de envío no se ve en la pantalla
+del usuario, sale en background):
+
+```bash
+docker compose exec api python -m app.probar_mail tu@mail.com
+```
+
+Imprime la configuración en uso (sin la contraseña), manda un mensaje de prueba y, si falla,
+muestra el error con la causa probable. Tiene que terminar en `OK` **y** llegar el mail
+(revisar también el spam: es la primera vez que esa casilla manda desde el VPS).
+
+La API igual queda en la red del relay, por si más adelante se vuelve a él:
 
 ```bash
 docker network inspect mail_net --format '{{range .Containers}}{{.Name}} {{end}}'   # incluye pedidosaxion_server
@@ -156,7 +190,8 @@ curl -s https://pedidosaxion.frodosoft.com.ar/api/health              # {"status
 1. Ingresar con el admin (si se migraron datos, es el mismo usuario y contraseña de la intranet).
    Si se arrancó de cero: `docker compose exec api python -m app.crear_admin tu@email.com "Tu Nombre"`.
 2. Registrar un cliente de prueba con un mail real → tiene que llegar el mail de bienvenida.
-   Si no llega: `cd /srv/docker/mail && docker compose logs --tail=50 mail`.
+   Si no llega: `docker compose exec api python -m app.probar_mail tu@mail.com` (muestra el error),
+   y `docker compose logs --tail=50 api | grep -i mail`.
 3. «¿Olvidaste tu contraseña?» → el link del mail tiene que abrir `https://pedidosaxion.frodosoft.com.ar/restablecer?token=...`.
 4. Hacer un pedido como cliente → verlo en Órdenes como admin → autorizar, imprimir, procesar.
 5. Admin → Productos → Subir PDF → «Aplicar cambios» (ver sección 10 si falla).
@@ -172,14 +207,19 @@ Cuando se contrate el dominio (por ejemplo `pedidosaxion.com.ar`):
 3. `docker compose up -d` (no hace falta rebuild) y `nginx -t && systemctl reload nginx`.
 4. Dejar el subdominio viejo con un `return 301` al nuevo por un tiempo.
 
-El remitente de los mails sigue siendo `@mail.frodosoft.com.ar` (es el dominio verificado en Mailgun).
+El remitente no se toca al cambiar de dominio: sale de la casilla de Rivara por su propio SMTP,
+no del relay del VPS.
 
 ## 10. Problemas conocidos
 
 | Síntoma | Causa probable / qué mirar |
 |---|---|
 | `502 Bad Gateway` | el contenedor `pedidosaxion` no está en `127.0.0.1:3022`: `docker compose ps`, `docker compose logs web` |
-| Los mails no llegan | `MAIL_FROM` no es `@mail.frodosoft.com.ar`, o `pedidosaxion_server` no está en `mail_net`: logs de `mail` |
+| Los mails no llegan | correr `docker compose exec api python -m app.probar_mail <destino>`: muestra el error que la app se tragó |
+| `SMTPAuthenticationError` | usuario o contraseña mal. Con 2FA hace falta **contraseña de aplicación**, no la del usuario |
+| `SMTPSenderRefused` | `MAIL_FROM` distinto de `SMTP_USER`, o el proveedor no deja mandar con ese remitente |
+| El envío queda colgado y corta a los 30 s | el puerto de salida está bloqueado. Probar `nc -vz <SMTP_HOST> 587` desde el host; muchos proveedores de VPS bloquean el **25** de salida (el 587 suele estar abierto) |
+| `SSLCertVerificationError` | `SMTP_HOST` no coincide con el nombre del certificado del proveedor: usar el host exacto que documenta |
 | Nadie puede iniciar sesión tras unos intentos fallidos | no llega `CF-Connecting-IP` (¿el tráfico no pasa por Cloudflare?) — ver `client_ip` en `backend/app/auth.py` |
 | Inicia sesión pero «rebota» al login | se entró por `http://` con `COOKIE_SECURE=true`: usar `https://` |
 | «Failed to fetch» al aplicar el PDF | pendiente de diagnóstico desde la intranet: `docker compose logs --tail=60 api web` justo después del error |
@@ -194,7 +234,8 @@ El remitente de los mails sigue siendo `@mail.frodosoft.com.ar` (es el dominio v
   - fila en la tabla «Proyectos alojados» del `README.md`.
   - el **3022** en la tabla de puertos de `vps/servidor-base.md` sección 5.
   - copia del sitio en `nginx/pedidosaxion-frodosoft.conf`.
-  - Pedidos Axion en la lista de apps que usan el relay en `vps/mail.md`.
+  - en `vps/mail.md`, anotar que Pedidos Axion es la **excepción**: no usa el relay, manda por el
+    SMTP de Rivara para que el remitente sea `rivaras-a@rivara.com.ar` (y por qué).
 - **Backups:** confirmar en la próxima corrida que aparecen la base y `imagenes/`
   (`vps/backups.md`, scripts `backup-databases.sh` y `backup-storage.sh`).
 - Quitar el puerto 1013 de la tabla del contrato de la intranet (`Rivara-Infraestructura`,

@@ -18,9 +18,12 @@ services:
       TZ: America/Argentina/Buenos_Aires
       DB_PATH: ${DB_PATH:-/data/pedidosaxion.db}
       IMAGES_DIR: ${IMAGES_DIR:-}                 # vacio = carpeta "imagenes" al lado de la base
-      # Relay SMTP interno, sin usuario ni contrasena (ver backend/app/mailer.py)
+      # Correo: relay interno sin login, o SMTP del proveedor autenticado (ver mailer.py)
       SMTP_HOST: ${SMTP_HOST:-notificador}
       SMTP_PORT: ${SMTP_PORT:-25}
+      SMTP_SECURITY: ${SMTP_SECURITY:-none}       # none = relay | starttls (587) | ssl (465)
+      SMTP_USER: ${SMTP_USER:-}                   # vacio = relay sin login
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}           # solo en el .env del servidor, nunca en git
       MAIL_FROM: ${MAIL_FROM:-rivaras-a@rivara.com.ar}
       MAIL_FROM_NAME: ${MAIL_FROM_NAME:-Axion Pedidos}
       # URL publica (links de los mails) y cookie solo-HTTPS

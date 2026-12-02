@@ -1,18 +1,28 @@
 """
-Envio de correo por un relay SMTP interno, sin usuario ni contrasena.
+Envio de correo. Dos modos, se elige por el .env (ver .env.example):
 
-- Intranet Rivara: relay `notificador` (red Docker `correo`), remitente rivaras-a@rivara.com.ar.
-- VPS Hostinger:   relay `mail` (Postfix -> Mailgun, red Docker `mail_net`),
-                   remitente OBLIGATORIO @mail.frodosoft.com.ar (Mailgun rechaza otro dominio).
+1. Relay SMTP interno, sin login ni TLS (SMTP_SECURITY=none, SMTP_USER vacio):
+   - Intranet Rivara: relay `notificador` (red Docker `correo`).
+   - VPS Hostinger:   relay `mail` (Postfix -> Mailgun, red `mail_net`). Con este relay el
+     remitente TIENE que ser @mail.frodosoft.com.ar: Mailgun rechaza cualquier otro dominio.
+   El relay solo es alcanzable desde su red Docker, por eso no pide credenciales.
 
-En los dos casos el relay solo es alcanzable desde su red Docker y no pide TLS ni login:
-por eso aca NO hay login() ni starttls(), y no hace falta ningun secreto en el .env.
-Host, puerto y remitente salen del .env (SMTP_HOST, SMTP_PORT, MAIL_FROM).
+2. SMTP del proveedor de la casilla, autenticado (SMTP_SECURITY=starttls o ssl + SMTP_USER
+   y SMTP_PASSWORD). Es lo que se usa en el VPS para mandar como rivaras-a@rivara.com.ar,
+   salteando el relay. El certificado del servidor SE VALIDA (contexto TLS por defecto).
+
+La contrasena sale del .env del servidor (chmod 600, ignorado por git): nunca va al repo.
+El remitente lo fija MAIL_FROM y, con el SMTP propio, tiene que ser la casilla autenticada:
+casi todos los proveedores rechazan un From distinto del usuario que inicio sesion.
+
+Los fallos de envio se loguean y no cortan la operacion del usuario. Para verlos en pantalla:
+  python -m app.probar_mail <destino>
 """
 import html
 import logging
 import os
 import smtplib
+import ssl
 from email.message import EmailMessage
 from email.utils import formataddr, make_msgid
 
@@ -20,6 +30,10 @@ log = logging.getLogger("mailer")
 
 SMTP_HOST = os.getenv("SMTP_HOST", "notificador")
 SMTP_PORT = int(os.getenv("SMTP_PORT", "25"))
+SMTP_USER = os.getenv("SMTP_USER", "")
+SMTP_PASSWORD = os.getenv("SMTP_PASSWORD", "")
+# none = relay interno (sin cifrado ni login) | starttls = puerto 587 | ssl = puerto 465
+SMTP_SECURITY = os.getenv("SMTP_SECURITY", "none").strip().lower()
 MAIL_FROM = os.getenv("MAIL_FROM", "rivaras-a@rivara.com.ar")
 MAIL_FROM_NAME = os.getenv("MAIL_FROM_NAME", "Axion Pedidos")
 PUBLIC_URL = os.getenv("PUBLIC_URL", "").rstrip("/")
@@ -67,7 +81,7 @@ def _layout(titulo: str, cuerpo_html: str, boton: tuple[str, str] | None = None,
 </body></html>"""
 
 
-def _send(to: str, subject: str, text: str, html_body: str) -> None:
+def _armar(to: str, subject: str, text: str, html_body: str) -> EmailMessage:
     msg = EmailMessage()
     msg["Subject"] = subject
     msg["From"] = formataddr((MAIL_FROM_NAME, MAIL_FROM))
@@ -75,12 +89,40 @@ def _send(to: str, subject: str, text: str, html_body: str) -> None:
     msg["Message-ID"] = make_msgid(domain=MAIL_FROM.split("@")[-1])
     msg.set_content(text)
     msg.add_alternative(html_body, subtype="html")
+    return msg
+
+
+def _conectar() -> smtplib.SMTP:
+    """Conexion al SMTP segun SMTP_SECURITY, con login solo si hay SMTP_USER.
+
+    El timeout es holgado (30 s): un SMTP de internet tarda mucho mas que el relay local.
+    """
+    if SMTP_SECURITY == "ssl":
+        s = smtplib.SMTP_SSL(SMTP_HOST, SMTP_PORT, timeout=30,
+                             context=ssl.create_default_context())
+    else:
+        s = smtplib.SMTP(SMTP_HOST, SMTP_PORT, timeout=30)
+        if SMTP_SECURITY == "starttls":
+            s.starttls(context=ssl.create_default_context())
+            s.ehlo()
+    if SMTP_USER:
+        s.login(SMTP_USER, SMTP_PASSWORD)
+    return s
+
+
+def enviar(msg: EmailMessage) -> None:
+    """Envia y PROPAGA el error. Lo usa app.probar_mail para mostrarlo en pantalla."""
+    with _conectar() as s:
+        s.send_message(msg)
+
+
+def _send(to: str, subject: str, text: str, html_body: str) -> None:
     try:
-        with smtplib.SMTP(SMTP_HOST, SMTP_PORT, timeout=15) as s:
-            s.send_message(msg)
+        enviar(_armar(to, subject, text, html_body))
         log.info("Mail enviado a %s: %s", to, subject)
     except Exception:
-        # Se loguea y no se propaga: corre en background, el usuario ya recibio su respuesta
+        # Se loguea y no se propaga: corre en background, el usuario ya recibio su respuesta.
+        # Para ver el error en pantalla: python -m app.probar_mail <destino>
         log.exception("No se pudo enviar el mail a %s (%s)", to, subject)
 
 

@@ -32,7 +32,8 @@ Backend (`backend/app/`):
   `mailer.py` mails HTML · `db.py` esquema, migraciones livianas y vista `v_products`.
 - Comandos: `python -m app.crear_admin <email> "<nombre>"` (y `--quitar`),
   `python -m app.cargar_fotos` (fotos CC0 de Comidas en `backend/seed/`),
-  `python -m app.exportar <destino.db>` / `--conteos` (copia con `VACUUM INTO`).
+  `python -m app.exportar <destino.db>` / `--conteos` (copia con `VACUUM INTO`),
+  `python -m app.probar_mail <destino>` (prueba el correo y **muestra** el error).
 
 Frontend (`src/`): `pages/` (cliente: Home, Order, PriceList; admin: Counter, ProcessedOrders,
 ProductsAdmin, Users; auth), `components/` (Layout con encabezado y barra inferior, Splash,
@@ -74,7 +75,12 @@ ProductCards, CartSheet, EditarProducto, EtiquetasABM, ui), `context/` (Auth, Pr
 - Detrás de Cloudflare la IP del visitante llega en `CF-Connecting-IP` (`auth.client_ip`); si no, el
   límite de login bloquea a todos a la vez.
 - `COOKIE_SECURE=true` solo con HTTPS; por `http://` la sesión no persiste.
-- El remitente del relay del VPS tiene que ser `@mail.frodosoft.com.ar` (Mailgun rechaza otro).
+- Correo: en el VPS la app **no** usa el relay compartido, porque el remitente tiene que ser
+  `rivaras-a@rivara.com.ar` y ese relay sale por Mailgun, que solo acepta `@mail.frodosoft.com.ar`.
+  Va por el SMTP del proveedor de la casilla, autenticado (`SMTP_SECURITY`, `SMTP_USER`,
+  `SMTP_PASSWORD`). `SMTP_USER` y `MAIL_FROM` tienen que coincidir. La contraseña vive solo en el
+  `.env` del servidor. Si se vuelve al relay, el remitente tiene que ser `@mail.frodosoft.com.ar`.
+- Un fallo de envío **no se ve**: sale en background y solo se loguea. Probar con `app.probar_mail`.
 - No poner `name:` en el compose: cambiaría el nombre del proyecto y chocaría con los
   `container_name` existentes.
 - Pendiente: un «Failed to fetch» al aplicar el PDF en la intranet nunca se diagnosticó (pedir
