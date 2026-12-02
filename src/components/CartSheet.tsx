@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { PAYMENT_METHODS, PaymentMethod, useOrder } from '../context/OrderContext';
 import { useProducts } from '../context/ProductContext';
 import { useAuth } from '../context/AuthContext';
-import { formatPrice } from '../utils/formatters';
+import { formatPrice, titulo } from '../utils/formatters';
 import { ProductImage } from './ui';
 
 const ETIQUETA = 'text-[13px] font-bold text-muted uppercase tracking-[0.06em]';
@@ -100,7 +100,7 @@ const CartSheet: React.FC<{ open: boolean; onClose: () => void }> = ({ open, onC
                     <ProductImage src={p?.imagen ?? null} alt={ci.descripcion} tinte={p?.rubro ?? ''}
                                   className="w-[110px] h-24 rounded-[22px] flex-none" iconSize={24} />
                     <div className="min-w-0 flex-1 flex flex-col gap-1.5">
-                      <div className="text-base font-bold leading-snug">{ci.descripcion}</div>
+                      <div className="text-base font-bold leading-snug">{titulo(ci.descripcion)}</div>
                       <div className="text-[19px] font-extrabold">{formatPrice(ci.subtotal)}</div>
                       <div className="flex items-center gap-3">
                         <button onClick={() => setQty(ci, ci.cantidad - 1)} aria-label="Quitar uno"

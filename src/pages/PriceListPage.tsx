@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useProducts } from '../context/ProductContext';
-import { formatPrice, normalizar, plural } from '../utils/formatters';
+import { formatPrice, normalizar, plural, titulo } from '../utils/formatters';
 import { EmptyState, PageTitle } from '../components/ui';
 
 // Lista de precios del cliente. Sin codigos: el cliente busca por descripcion.
@@ -33,7 +33,7 @@ const PriceListPage: React.FC = () => {
           {visibles.map((p) => (
             <div key={p.codigo} className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 items-center py-3.5 border-b border-line-soft last:border-0">
               <div className="min-w-0">
-                <div className="text-[15px] font-bold leading-snug">{p.descripcion}</div>
+                <div className="text-[15px] font-bold leading-snug">{titulo(p.descripcion)}</div>
                 <div className="text-xs text-muted mt-0.5 font-semibold">{p.familia}</div>
               </div>
               <span className="text-base font-extrabold text-primary whitespace-nowrap">{formatPrice(p.precio)}</span>

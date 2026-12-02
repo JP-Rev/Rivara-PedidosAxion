@@ -2,7 +2,7 @@ import React from 'react';
 import { Minus, Plus, ShoppingCart } from 'lucide-react';
 import type { Producto } from '../lib/api';
 import { useOrder } from '../context/OrderContext';
-import { formatPrice } from '../utils/formatters';
+import { formatPrice, titulo } from '../utils/formatters';
 import { useCartUI } from './Layout';
 import { EtiquetasFila, ProductImage } from './ui';
 
@@ -43,10 +43,10 @@ export const ProductCard: React.FC<{ p: Producto }> = ({ p }) => {
   const qty = qtyOf(p.codigo);
   return (
     <div className="bg-white rounded-3xl p-2.5 pb-3 shadow-card flex flex-col">
-      <ProductImage src={p.imagen} alt={p.descripcion} tinte={p.rubro} className="aspect-[4/3] rounded-2xl" />
+      <ProductImage src={p.imagen} alt={titulo(p.descripcion)} tinte={p.rubro} className="aspect-[4/3] rounded-2xl" />
       <EtiquetasFila suave={p.etiquetas.suave} promo={p.etiquetas.promo} chica className="-mt-[18px] px-0.5" />
       <div className="px-1 pt-3 flex-1">
-        <div className="text-[15px] font-bold leading-[1.3] text-ink line-clamp-2 min-h-[39px]">{p.descripcion}</div>
+        <div className="text-[15px] font-bold leading-[1.3] text-ink line-clamp-2 min-h-[39px]">{titulo(p.descripcion)}</div>
         {p.familia && <div className="text-[13px] text-muted mt-0.5 truncate">{p.familia}</div>}
       </div>
       {qty === 0 ? (
