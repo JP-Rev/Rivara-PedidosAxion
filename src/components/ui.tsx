@@ -57,28 +57,35 @@ export const ProductImage: React.FC<{
   </div>
 );
 
-// Etiquetas del producto (dos estilos, como "12 sin interés" y "Black Friday")
+// Etiquetas del producto.
+// Suave: estilo "Black Friday" de Frávega pero con la marca Spot -> [ Spot | MÁS VENDIDO ]
 export const EtiquetaSuave: React.FC<{ texto: string; chica?: boolean }> = ({ texto, chica }) => (
-  <span className={`inline-flex items-center rounded-lg bg-tint text-primary font-extrabold uppercase leading-none tracking-[0.03em] shadow-[0_2px_6px_rgba(116,31,72,0.15)] ${
-    chica ? 'px-1.5 py-1 text-[9px]' : 'px-2 py-1.5 text-[10.5px]'}`}>
-    {texto}
+  <span className={`inline-flex items-stretch rounded-[9px] bg-spot p-[2px] leading-none shadow-[0_2px_6px_rgba(201,0,130,0.25)] ${chica ? '' : 'p-[2.5px]'}`}>
+    <span className={`bg-white text-spot font-spot rounded-[7px] flex items-center ${chica ? 'px-1.5 text-[15px] pb-px' : 'px-2 text-[19px] pb-px'}`}>
+      Spot
+    </span>
+    <span className={`text-white font-extrabold uppercase tracking-[0.02em] flex items-center ${chica ? 'px-1.5 text-[9.5px]' : 'px-2 text-[11.5px]'}`}>
+      {texto}
+    </span>
   </span>
 );
 
+// Promo: recuadro bordo oscuro con texto blanco ("2x1", "Oferta"...)
 export const EtiquetaPromo: React.FC<{ texto: string; chica?: boolean }> = ({ texto, chica }) => (
-  <span className={`inline-flex items-center rounded-lg bg-wine text-white font-extrabold uppercase leading-none tracking-[0.02em] border-2 border-accent shadow-[0_2px_8px_rgba(42,14,28,0.3)] ${
-    chica ? 'px-1.5 py-[3px] text-[9px]' : 'px-2 py-[5px] text-[10.5px]'}`}>
+  <span className={`inline-flex items-center rounded-[9px] bg-spot-dark text-white font-extrabold uppercase leading-none tracking-[0.02em] ring-2 ring-spot ring-inset shadow-[0_2px_8px_rgba(70,0,45,0.3)] ${
+    chica ? 'px-2 py-[6px] text-[10px]' : 'px-2.5 py-[8px] text-[12px]'}`}>
     {texto}
   </span>
 );
 
-// Las dos etiquetas sobre la foto: la suave a la izquierda, la promo a la derecha
-export const EtiquetasFoto: React.FC<{ suave: string | null; promo: string | null; chica?: boolean }> = ({
-  suave, promo, chica,
+// Fila de etiquetas: va en un marco blanco apoyado sobre el borde inferior de la foto (como en Frávega),
+// asi se leen mejor que encima de la imagen. Suave a la izquierda, promo a la derecha.
+export const EtiquetasFila: React.FC<{ suave: string | null; promo: string | null; chica?: boolean; className?: string }> = ({
+  suave, promo, chica, className = '',
 }) => (suave || promo ? (
-  <div className="absolute inset-x-1.5 bottom-1.5 flex items-end justify-between gap-1 pointer-events-none">
-    <span className="min-w-0">{suave && <EtiquetaSuave texto={suave} chica={chica} />}</span>
-    <span className="min-w-0">{promo && <EtiquetaPromo texto={promo} chica={chica} />}</span>
+  <div className={`relative z-[1] flex flex-wrap items-center justify-between gap-x-1.5 gap-y-1 ${className}`}>
+    <span className="min-w-0 rounded-[11px] bg-white p-[3px]">{suave && <EtiquetaSuave texto={suave} chica={chica} />}</span>
+    <span className="min-w-0 rounded-[11px] bg-white p-[3px]">{promo && <EtiquetaPromo texto={promo} chica={chica} />}</span>
   </div>
 ) : null);
 

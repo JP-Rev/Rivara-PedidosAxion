@@ -7,7 +7,7 @@ import { useAuth } from '../context/AuthContext';
 import { useOrder } from '../context/OrderContext';
 import { localIso } from '../utils/formatters';
 import CartSheet from './CartSheet';
-import logo from '../assets/axion-logo.png';
+import logoBlanco from '../assets/axion-logo-blanco.png';
 
 // ---------- estado global del carrito (abrir/cerrar desde cualquier pantalla) ----------
 const CartUI = createContext<{ open: () => void }>({ open: () => {} });
@@ -37,9 +37,10 @@ const Splash: React.FC = () => {
   }, [visible]);
   if (!visible) return null;
   return (
-    <div onClick={() => setVisible(false)} className="fixed inset-0 z-[100] bg-white flex flex-col items-center justify-center">
-      <img src={logo} alt="Axion energy" className="w-[170px] h-auto" />
-      <div className="mt-[22px] text-[15px] font-bold text-primary tracking-[0.08em] uppercase">Hacé tu pedido</div>
+    <div onClick={() => setVisible(false)}
+         className="fixed inset-0 z-[100] bg-[linear-gradient(180deg,#46002D_0%,#C90082_100%)] flex flex-col items-center justify-center">
+      <img src={logoBlanco} alt="Axion energy" className="w-[220px] h-auto" />
+      <div className="mt-6 text-[15px] font-bold text-white/90 tracking-[0.08em] uppercase">Hacé tu pedido</div>
     </div>
   );
 };
@@ -77,7 +78,7 @@ const SearchBar: React.FC<{ className?: string }> = ({ className = '' }) => {
         onChange={(e) => cambiar(e.target.value)}
         placeholder={pathname === '/prices' ? 'Buscá en la lista de precios' : 'Buscá en Axion Pedidos'}
         aria-label="Buscar productos"
-        className="w-full h-12 pl-4 pr-[58px] rounded-xl border-[1.5px] border-primary bg-white text-base text-ink placeholder:text-muted-3 [&::-webkit-search-cancel-button]:hidden"
+        className="w-full h-12 pl-4 pr-[58px] rounded-xl border-[1.5px] border-white bg-white text-base text-ink placeholder:text-muted-3 shadow-[0_2px_10px_rgba(70,0,45,0.2)] [&::-webkit-search-cancel-button]:hidden"
       />
       {valor && (
         <button type="button" onClick={() => cambiar('')} aria-label="Limpiar búsqueda"
@@ -86,7 +87,7 @@ const SearchBar: React.FC<{ className?: string }> = ({ className = '' }) => {
         </button>
       )}
       <button type="submit" aria-label="Buscar"
-              className="absolute right-1 top-1 bottom-1 w-[42px] rounded-[9px] bg-primary hover:bg-primary-dark text-white flex items-center justify-center">
+              className="absolute right-1 top-1 bottom-1 w-[42px] rounded-[9px] bg-spot hover:bg-spot-mid text-white flex items-center justify-center">
         <Search size={19} strokeWidth={2.25} />
       </button>
     </form>
@@ -108,7 +109,7 @@ const BottomNav: React.FC<{ tabs: Tab[] }> = ({ tabs }) => {
           return (
             <Link key={t.to} to={t.to} aria-current={on ? 'page' : undefined}
                   className={`h-14 flex flex-col items-center justify-center gap-[3px] text-[11px] font-bold ${
-                    on ? 'text-primary hover:text-primary' : 'text-muted-2 hover:text-primary'}`}>
+                    on ? 'text-spot hover:text-spot' : 'text-muted-2 hover:text-spot'}`}>
               <span className={`relative w-12 h-[30px] rounded-full flex items-center justify-center ${on ? 'bg-tint' : ''}`}>
                 {t.icon}
                 {!!t.badge && (
@@ -183,28 +184,30 @@ const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
     <CartUI.Provider value={{ open: () => setCartOpen(true) }}>
       <div className="min-h-dvh bg-white flex flex-col">
         <Splash />
-        <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-line-soft">
+        {/* Degradé del sitio de Axion (#46002D -> #C90082), como el amarillo de Mercado Libre */}
+        <header className="sticky top-0 z-40 bg-[linear-gradient(180deg,#46002D_0%,#9A0064_70%,#C90082_100%)] text-white shadow-[0_6px_18px_rgba(70,0,45,0.25)]">
           <div className="max-w-[1120px] mx-auto h-[76px] flex items-center gap-3.5 px-5">
             {/* Logo siempre visible arriba a la izquierda */}
             <Link to={inicio} aria-label="Ir al inicio" className="flex-none">
-              <img src={logo} alt="Axion energy" className="h-[58px] w-auto" />
+              <img src={logoBlanco} alt="Axion energy" className="h-[38px] sm:h-[42px] w-auto" />
             </Link>
-            <div className={`min-w-0 flex-1 border-l border-line pl-3.5 ${isAdmin ? '' : 'sm:flex-none sm:w-[170px]'}`}>
-              <div className="text-xs font-extrabold uppercase tracking-[0.06em] text-accent">
+            {!isAdmin && <div className="flex-1 sm:hidden" />}
+            <div className={`min-w-0 flex-1 border-l border-white/25 pl-3.5 ${isAdmin ? '' : 'hidden sm:block sm:flex-none sm:w-[170px]'}`}>
+              <div className="text-xs font-extrabold uppercase tracking-[0.06em] text-accent-soft">
                 {isAdmin ? 'Panel del personal' : `Hola, ${user.name.split(' ')[0]}`}
               </div>
-              <div className="text-[15px] font-bold text-ink truncate mt-0.5">{SUBTITULOS[pathname] ?? ''}</div>
+              <div className="text-[15px] font-bold text-white truncate mt-0.5">{SUBTITULOS[pathname] ?? ''}</div>
             </div>
             {!isAdmin && <SearchBar className="hidden sm:block flex-1 max-w-[640px] mx-auto" />}
             {!isAdmin && (
               <button
                 onClick={() => setCartOpen(true)}
                 aria-label={`Ver pedido (${cartCount} ítems)`}
-                className="relative w-[46px] h-[46px] rounded-full bg-wine text-white flex items-center justify-center flex-none hover:bg-primary"
+                className="relative w-[46px] h-[46px] rounded-full bg-white text-spot flex items-center justify-center flex-none hover:bg-tint"
               >
                 <ShoppingBag size={20} />
                 {cartCount > 0 && (
-                  <span className="absolute -top-[3px] -right-[3px] min-w-6 h-6 px-1.5 rounded-full bg-accent text-white text-xs font-extrabold flex items-center justify-center border-2 border-white">
+                  <span className="absolute -top-[3px] -right-[3px] min-w-6 h-6 px-1.5 rounded-full bg-spot-dark text-white text-xs font-extrabold flex items-center justify-center border-2 border-white">
                     {cartCount}
                   </span>
                 )}
@@ -214,7 +217,7 @@ const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
               onClick={salir}
               aria-label="Cerrar sesión"
               title="Cerrar sesión"
-              className="w-[46px] h-[46px] rounded-full bg-field text-ink flex items-center justify-center flex-none hover:bg-tint hover:text-primary"
+              className="w-[46px] h-[46px] rounded-full bg-white/15 text-white flex items-center justify-center flex-none hover:bg-white/25"
             >
               <LogOut size={20} />
             </button>

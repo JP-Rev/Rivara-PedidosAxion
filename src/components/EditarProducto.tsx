@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Camera, ImageOff, RotateCcw } from 'lucide-react';
 import { api, CatalogoAdmin, Etiqueta, ProductoAdmin } from '../lib/api';
 import { formatPrice } from '../utils/formatters';
-import { EtiquetasFoto, ProductImage, Sheet } from './ui';
+import { EtiquetasFila, ProductImage, Sheet } from './ui';
 
 const NUEVO = '__nuevo__';
 // Nombre lindo de un rubro: el del listado si existe, si no el texto tal cual
@@ -120,11 +120,7 @@ const EditarProducto: React.FC<{
       <div className="flex flex-col gap-4">
         <div className="flex gap-3.5 items-start">
           <ProductImage src={foto} alt={p.descripcion} tinte={p.rubro} className="w-[132px] aspect-[4/3] rounded-2xl flex-none">
-            <EtiquetasFoto
-              suave={etiquetas.find((e) => String(e.id) === suaveId)?.texto ?? null}
-              promo={etiquetas.find((e) => String(e.id) === promoId)?.texto ?? null}
-              chica
-            />
+
             {subiendo && (
               <span className="absolute inset-0 bg-white/70 flex items-center justify-center">
                 <span className="w-6 h-6 border-2 border-primary/30 border-t-primary rounded-full animate-spin" />
@@ -149,6 +145,12 @@ const EditarProducto: React.FC<{
             </div>
           </div>
         </div>
+
+        <EtiquetasFila
+          suave={etiquetas.find((e) => String(e.id) === suaveId)?.texto ?? null}
+          promo={etiquetas.find((e) => String(e.id) === promoId)?.texto ?? null}
+          className="-mt-2 max-w-[300px]"
+        />
 
         <label className="etiqueta">
           Precio

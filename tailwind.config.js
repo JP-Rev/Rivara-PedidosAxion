@@ -6,9 +6,12 @@ export default {
     extend: {
       fontFamily: {
         sans: ['"Open Sans"', 'system-ui', 'sans-serif'],
+        spot: ['Caveat', 'cursive'],   // la palabra "Spot" de las etiquetas
       },
       colors: {
         primary: { DEFAULT: '#741F48', dark: '#5a1837' },
+        // Magenta del sitio de Axion ("Hay un Spot para vos"): color de marca, como el amarillo de Mercado Libre
+        spot: { DEFAULT: '#C90082', mid: '#800053', dark: '#46002D' },
         accent: { DEFAULT: '#E10185', soft: '#FF8CCB' },
         ink: { DEFAULT: '#181C2E', 2: '#32343E', 3: '#4A4247' },
         muted: { DEFAULT: '#646982', 2: '#8E858A', 3: '#A0A5BA' },
