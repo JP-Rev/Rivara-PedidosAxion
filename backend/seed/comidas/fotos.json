@@ -1,0 +1,488 @@
+{
+ "descripcion": "Fotos ilustrativas CC0 / dominio publico (Openverse). No requieren atribucion; se registran igual.",
+ "productos": {
+  "727": "empanadas_2",
+  "852": "hamburguesa_doble_2",
+  "243": "hamburguesa_doble_7",
+  "253": "hamburguesa_doble_6",
+  "549": "veggie_1",
+  "875": "nuggets_3",
+  "1092": "milanesa_3",
+  "319": "milanesa_1",
+  "297": "nuggets_2",
+  "725": "pizza_9",
+  "558": "tiras_pollo_0",
+  "1766": "bastones_0",
+  "99901792": "papas_1",
+  "99901883": "tortilla_0",
+  "1719": "empanadas_2",
+  "321": "empanadas_2",
+  "1807": "ensalada_frutas_5",
+  "1900": "caesar_3",
+  "4": "caesar_7",
+  "1772": "ensalada_italiana_8",
+  "710": "ensalada_pollo_0",
+  "99901707": "ensalada_citrica_2",
+  "2223": "hamburguesa_doble_3",
+  "2222": "hamburguesa_doble_9",
+  "240": "matambre_3",
+  "2050": "matambre_2",
+  "2319": "pizza_9",
+  "2522": "huevo_1",
+  "839": "bacon_7",
+  "631": "milanesa_0",
+  "250": "papas_9",
+  "1137": "tiras_pollo_1",
+  "1971": "wrap_6",
+  "4009": "wrap_0",
+  "99901708": "ciabatta_0",
+  "124": "sandwich_huevo_0",
+  "1890": "sandwich_pollo_1",
+  "1893": "jamon_queso_0",
+  "1898": "crispy_4",
+  "2595": "wrap_3",
+  "2550": "wrap_2",
+  "2549": "wrap_5",
+  "2551": "wrap_1",
+  "1894": "jamon_queso_1",
+  "4073": "jamon_queso_2",
+  "4072": "jamon_queso_0",
+  "1901": "jamon_queso_1",
+  "4147": "wrap_8",
+  "2905": "wrap_9",
+  "1956": "jamon_queso_5",
+  "4148": "jamon_queso_6",
+  "99901830": "lomito_3",
+  "4008": "lomito_3",
+  "99901813": "sandwich_pollo_0",
+  "2068": "jamon_queso_2",
+  "99901920": "sandwich_pollo_2",
+  "2349": "crudo_3",
+  "99901853": "crispy_2",
+  "320": "crispy_9",
+  "99901852": "salame_0",
+  "2204": "jamon_queso_6",
+  "1464": "salame_0",
+  "99901922": "sandwich_pollo_8",
+  "99901921": "sandwich_pollo_6",
+  "99901919": "tarta_1",
+  "99901931": "tarta_brocoli_1",
+  "99901725": "tarta_2",
+  "99901715": "tarta_verdura_0"
+ },
+ "fotos": {
+  "bacon_7": {
+   "titulo": "Fried Bacon",
+   "autor": "chooyutshing",
+   "licencia": "PDM",
+   "licencia_url": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "fuente": "https://www.flickr.com/photos/25802865@N08/55027850781"
+  },
+  "bastones_0": {
+   "titulo": "Mozzarella sticks",
+   "autor": "sarahstierch",
+   "licencia": "CC0",
+   "licencia_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "fuente": "https://www.flickr.com/photos/7633518@N08/54076133872"
+  },
+  "caesar_3": {
+   "titulo": "Caesar salad",
+   "autor": "sarahstierch",
+   "licencia": "CC0",
+   "licencia_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "fuente": "https://www.flickr.com/photos/7633518@N08/54652075460"
+  },
+  "caesar_7": {
+   "titulo": "Caesar salad with tomatoes and cheese",
+   "autor": "ChrisEdwardsCE",
+   "licencia": "CC0",
+   "licencia_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "fuente": "https://wordpress.org/photos/photo/674632a8c9/"
+  },
+  "ciabatta_0": {
+   "titulo": "Italian Ciabatta Panini sandwich",
+   "autor": "Nemeth/Star Productions",
+   "licencia": "CC0",
+   "licencia_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "fuente": "https://www.flickr.com/photos/192268789@N06/51336269933"
+  },
+  "crispy_2": {
+   "titulo": "Best fried chicken sandwich",
+   "autor": "sarahstierch",
+   "licencia": "CC0",
+   "licencia_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "fuente": "https://www.flickr.com/photos/7633518@N08/54067145332"
+  },
+  "crispy_4": {
+   "titulo": "Fried chicken sandwich",
+   "autor": "sarahstierch",
+   "licencia": "CC0",
+   "licencia_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "fuente": "https://www.flickr.com/photos/7633518@N08/54335093868"
+  },
+  "crispy_9": {
+   "titulo": "Fried chicken sandwich",
+   "autor": "sarahstierch",
+   "licencia": "CC0",
+   "licencia_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "fuente": "https://www.flickr.com/photos/7633518@N08/54294476693"
+  },
+  "crudo_3": {
+   "titulo": "Green Library for breakfast",
+   "autor": "BOSSHEP",
+   "licencia": "CC0",
+   "licencia_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "fuente": "https://www.flickr.com/photos/10916889@N08/53589974305"
+  },
+  "empanadas_2": {
+   "titulo": "Fresh empanada, Mexcian food",
+   "autor": null,
+   "licencia": "CC0",
+   "licencia_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "fuente": "https://www.rawpixel.com/image/6038123/photo-image-public-domain-hand-person"
+  },
+  "ensalada_citrica_2": {
+   "titulo": "Salad Recipe from the Teen Cuisine Program (8th grade)",
+   "autor": "Alabama Extension",
+   "licencia": "CC0",
+   "licencia_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "fuente": "https://www.flickr.com/photos/184594136@N08/53526768332"
+  },
+  "ensalada_frutas_5": {
+   "titulo": "Fruit Salad",
+   "autor": null,
+   "licencia": "CC0",
+   "licencia_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "fuente": "https://www.rawpixel.com/image/5968235/fruit-salad"
+  },
+  "ensalada_italiana_8": {
+   "titulo": "Free fresh mozzarella tomato image",
+   "autor": null,
+   "licencia": "CC0",
+   "licencia_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "fuente": "https://www.rawpixel.com/image/5913125/image-light-public-domain-food"
+  },
+  "ensalada_pollo_0": {
+   "titulo": "Free chicken salad bowl image",
+   "autor": null,
+   "licencia": "CC0",
+   "licencia_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "fuente": "https://www.rawpixel.com/image/5918288/image-public-domain-wood-food"
+  },
+  "hamburguesa_doble_2": {
+   "titulo": "Little cheeseburger",
+   "autor": "sarahstierch",
+   "licencia": "CC0",
+   "licencia_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "fuente": "https://www.flickr.com/photos/7633518@N08/54148058150"
+  },
+  "hamburguesa_doble_3": {
+   "titulo": "Little cheeseburger",
+   "autor": "sarahstierch",
+   "licencia": "CC0",
+   "licencia_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "fuente": "https://www.flickr.com/photos/7633518@N08/54235252769"
+  },
+  "hamburguesa_doble_6": {
+   "titulo": "Cheeseburger",
+   "autor": "sarahstierch",
+   "licencia": "CC0",
+   "licencia_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "fuente": "https://www.flickr.com/photos/7633518@N08/54732681758"
+  },
+  "hamburguesa_doble_7": {
+   "titulo": "Cheeseburger and fries",
+   "autor": "sarahstierch",
+   "licencia": "CC0",
+   "licencia_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "fuente": "https://www.flickr.com/photos/7633518@N08/54731634277"
+  },
+  "hamburguesa_doble_9": {
+   "titulo": "New! Bacon Cheeseburger",
+   "autor": "Red Lobster Lover Joe twitter:RLLoverJoe",
+   "licencia": "PDM",
+   "licencia_url": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "fuente": "https://www.flickr.com/photos/164188154@N05/54018783890"
+  },
+  "huevo_1": {
+   "titulo": "Fried Egg",
+   "autor": "Pawel Kadysz",
+   "licencia": "CC0",
+   "licencia_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "fuente": "https://stocksnap.io/photo/fried-egg-7TZ228CGEN"
+  },
+  "jamon_queso_0": {
+   "titulo": "Ham and Cheese Sandwich",
+   "autor": "chooyutshing",
+   "licencia": "PDM",
+   "licencia_url": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "fuente": "https://www.flickr.com/photos/25802865@N08/54688200850"
+  },
+  "jamon_queso_1": {
+   "titulo": "20211103-FNS-UNC-8454",
+   "autor": "USDAgov",
+   "licencia": "PDM",
+   "licencia_url": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "fuente": "https://www.flickr.com/photos/41284017@N08/51799890284"
+  },
+  "jamon_queso_2": {
+   "titulo": "20211103-FNS-UNC-8481",
+   "autor": "USDAgov",
+   "licencia": "PDM",
+   "licencia_url": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "fuente": "https://www.flickr.com/photos/41284017@N08/51799520586"
+  },
+  "jamon_queso_5": {
+   "titulo": "Food Ham",
+   "autor": "Eaters Collective",
+   "licencia": "CC0",
+   "licencia_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "fuente": "https://stocksnap.io/photo/food-ham-OQQ123LTFT"
+  },
+  "jamon_queso_6": {
+   "titulo": "Breakfast Sandwich",
+   "autor": "Kristin Hardwick",
+   "licencia": "CC0",
+   "licencia_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "fuente": "https://stocksnap.io/photo/breakfast-sandwich-B72SAIASKA"
+  },
+  "lomito_3": {
+   "titulo": "Top view of a Philly cheesesteak, fries, and ketchup on a wooden table",
+   "autor": "mdburnette",
+   "licencia": "CC0",
+   "licencia_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "fuente": "https://wordpress.org/photos/photo/7176213e5d/"
+  },
+  "matambre_2": {
+   "titulo": "Smashburger",
+   "autor": "sarahstierch",
+   "licencia": "CC0",
+   "licencia_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "fuente": "https://www.flickr.com/photos/7633518@N08/53959091672"
+  },
+  "matambre_3": {
+   "titulo": "Little cheeseburger",
+   "autor": "sarahstierch",
+   "licencia": "CC0",
+   "licencia_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "fuente": "https://www.flickr.com/photos/7633518@N08/54148058150"
+  },
+  "milanesa_0": {
+   "titulo": "Schnitzel with fried potatoes, lemon and a dip raspberry",
+   "autor": "Nemeth/Star Productions",
+   "licencia": "CC0",
+   "licencia_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "fuente": "https://www.flickr.com/photos/192268789@N06/51336035886"
+  },
+  "milanesa_1": {
+   "titulo": "Schnitzel with fried potatoes, lemon and a dip raspberry",
+   "autor": "Nemeth/Star Productions",
+   "licencia": "CC0",
+   "licencia_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "fuente": "https://www.flickr.com/photos/192268789@N06/51335308362"
+  },
+  "milanesa_3": {
+   "titulo": "Free fish chips image",
+   "autor": null,
+   "licencia": "CC0",
+   "licencia_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "fuente": "https://www.rawpixel.com/image/5913319/image-public-domain-leaf-food"
+  },
+  "nuggets_2": {
+   "titulo": null,
+   "autor": null,
+   "licencia": "CC0",
+   "licencia_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "fuente": "https://www.rawpixel.com/image/6058167/free-public-domain-cc0-photo"
+  },
+  "nuggets_3": {
+   "titulo": "Coffee on Pink",
+   "autor": null,
+   "licencia": "CC0",
+   "licencia_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "fuente": "https://www.rawpixel.com/image/5969025/coffee-pink"
+  },
+  "papas_1": {
+   "titulo": "French fries",
+   "autor": "sarahstierch",
+   "licencia": "CC0",
+   "licencia_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "fuente": "https://www.flickr.com/photos/7633518@N08/54235252804"
+  },
+  "papas_9": {
+   "titulo": "French fries image",
+   "autor": null,
+   "licencia": "CC0",
+   "licencia_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "fuente": "https://www.rawpixel.com/image/5918697/french-fries-image-free-public-domain-cc0-photo"
+  },
+  "pizza_9": {
+   "titulo": "Freshly baked pizza topped arugula",
+   "autor": null,
+   "licencia": "CC0",
+   "licencia_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "fuente": "https://www.rawpixel.com/image/3294171/free-photo-image-pizza-dough-italian-food-images-pictures"
+  },
+  "salame_0": {
+   "titulo": "Free halved stacked salami sandwich",
+   "autor": null,
+   "licencia": "CC0",
+   "licencia_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "fuente": "https://www.rawpixel.com/image/5928277/photo-image-background-public-domain-food"
+  },
+  "sandwich_huevo_0": {
+   "titulo": "Breakfast Sandwich",
+   "autor": "Kristin Hardwick",
+   "licencia": "CC0",
+   "licencia_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "fuente": "https://stocksnap.io/photo/breakfast-sandwich-B72SAIASKA"
+  },
+  "sandwich_pollo_0": {
+   "titulo": "Cajun french fries and a fried chicken sandwich",
+   "autor": "sarahstierch",
+   "licencia": "CC0",
+   "licencia_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "fuente": "https://www.flickr.com/photos/7633518@N08/54440458800"
+  },
+  "sandwich_pollo_1": {
+   "titulo": "Fried chicken sandwich",
+   "autor": "sarahstierch",
+   "licencia": "CC0",
+   "licencia_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "fuente": "https://www.flickr.com/photos/7633518@N08/54883112513"
+  },
+  "sandwich_pollo_2": {
+   "titulo": "Best fried chicken sandwich",
+   "autor": "sarahstierch",
+   "licencia": "CC0",
+   "licencia_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "fuente": "https://www.flickr.com/photos/7633518@N08/54067145332"
+  },
+  "sandwich_pollo_6": {
+   "titulo": "Fried chicken sandwich",
+   "autor": "sarahstierch",
+   "licencia": "CC0",
+   "licencia_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "fuente": "https://www.flickr.com/photos/7633518@N08/54347468769"
+  },
+  "sandwich_pollo_8": {
+   "titulo": "Fried chicken sandwich",
+   "autor": "sarahstierch",
+   "licencia": "CC0",
+   "licencia_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "fuente": "https://www.flickr.com/photos/7633518@N08/54607827778"
+  },
+  "tarta_1": {
+   "titulo": "I had some pie crust leftover from Christmas, so I made myself a quiche for my dinner today.",
+   "autor": "Kim Siever",
+   "licencia": "CC0",
+   "licencia_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "fuente": "https://www.flickr.com/photos/57873306@N00/51798134155"
+  },
+  "tarta_2": {
+   "titulo": "I made potato cheddar quiche for supper.",
+   "autor": "Kim Siever",
+   "licencia": "CC0",
+   "licencia_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "fuente": "https://www.flickr.com/photos/57873306@N00/51556307744"
+  },
+  "tarta_brocoli_1": {
+   "titulo": "Food Gourmet",
+   "autor": "Mike Birdy",
+   "licencia": "CC0",
+   "licencia_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "fuente": "https://stocksnap.io/photo/food-gourmet-RZ5FO2XO9F"
+  },
+  "tarta_verdura_0": {
+   "titulo": "Free spinach quiche image",
+   "autor": null,
+   "licencia": "CC0",
+   "licencia_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "fuente": "https://www.rawpixel.com/image/5928068/photo-image-public-domain-food-free"
+  },
+  "tiras_pollo_0": {
+   "titulo": "Chicken strips and sweet potato fries",
+   "autor": "sarahstierch",
+   "licencia": "CC0",
+   "licencia_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "fuente": "https://www.flickr.com/photos/7633518@N08/54278879244"
+  },
+  "tiras_pollo_1": {
+   "titulo": "Crispy Chicken Strips at Taco Bell",
+   "autor": "sarahstierch",
+   "licencia": "CC0",
+   "licencia_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "fuente": "https://www.flickr.com/photos/7633518@N08/54648980796"
+  },
+  "tortilla_0": {
+   "titulo": "Free tortilla wrap image",
+   "autor": null,
+   "licencia": "CC0",
+   "licencia_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "fuente": "https://www.rawpixel.com/image/5919416/photo-image-background-public-domain-food"
+  },
+  "veggie_1": {
+   "titulo": "Veggie burger served white plate",
+   "autor": null,
+   "licencia": "CC0",
+   "licencia_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "fuente": "https://www.rawpixel.com/image/11524474/photo-image-burger-public-domain-tomatoes"
+  },
+  "wrap_0": {
+   "titulo": "20211103-FNS-UNC-0006",
+   "autor": "USDAgov",
+   "licencia": "PDM",
+   "licencia_url": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "fuente": "https://www.flickr.com/photos/41284017@N08/51667228447"
+  },
+  "wrap_1": {
+   "titulo": "20211103-FNS-UNC-0005",
+   "autor": "USDAgov",
+   "licencia": "PDM",
+   "licencia_url": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "fuente": "https://www.flickr.com/photos/41284017@N08/51668029146"
+  },
+  "wrap_2": {
+   "titulo": "20211231-FNS-UNC-0010",
+   "autor": "USDAgov",
+   "licencia": "PDM",
+   "licencia_url": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "fuente": "https://www.flickr.com/photos/41284017@N08/51918632395"
+  },
+  "wrap_3": {
+   "titulo": "20211231-FNS-UNC-0011",
+   "autor": "USDAgov",
+   "licencia": "PDM",
+   "licencia_url": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "fuente": "https://www.flickr.com/photos/41284017@N08/51918340759"
+  },
+  "wrap_5": {
+   "titulo": "wrap with ham, salad, green and fresh cheese",
+   "autor": "Nemeth/Star Productions",
+   "licencia": "CC0",
+   "licencia_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "fuente": "https://www.flickr.com/photos/192268789@N06/51336269858"
+  },
+  "wrap_6": {
+   "titulo": "Sandwich Plate",
+   "autor": "Kristin Hardwick",
+   "licencia": "CC0",
+   "licencia_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "fuente": "https://stocksnap.io/photo/sandwich-plate-M9SLUDGRNT"
+  },
+  "wrap_8": {
+   "titulo": "Sandwich Plate",
+   "autor": "Kristin Hardwick",
+   "licencia": "CC0",
+   "licencia_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "fuente": "https://stocksnap.io/photo/sandwich-plate-V4DZVM7PLF"
+  },
+  "wrap_9": {
+   "titulo": "Sandwich Plate",
+   "autor": "Kristin Hardwick",
+   "licencia": "CC0",
+   "licencia_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "fuente": "https://stocksnap.io/photo/sandwich-plate-WCJXJY2VZG"
+  }
+ }
+}
