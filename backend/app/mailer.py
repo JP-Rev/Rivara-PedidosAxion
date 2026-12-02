@@ -40,7 +40,7 @@ def _layout(titulo: str, cuerpo_html: str, boton: tuple[str, str] | None = None,
     return f"""<!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
 <title>{html.escape(titulo)}</title></head>
-<body style="margin:0;padding:0;background:#f3f4f6;font-family:Segoe UI,Helvetica,Arial,sans-serif">
+<body style="margin:0;padding:0;background:#f3f4f6;font-family:'Open Sans',Segoe UI,Helvetica,Arial,sans-serif">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f3f4f6;padding:24px 12px">
 <tr><td align="center">
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0"
