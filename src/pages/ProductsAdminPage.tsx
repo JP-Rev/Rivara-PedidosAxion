@@ -1,12 +1,13 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Camera, Eye, EyeOff, FileUp, ImageOff, Star } from 'lucide-react';
+import { Camera, Eye, EyeOff, FileUp, ImageOff, Pencil, Star } from 'lucide-react';
 import { api, CatalogoAdmin, ProductoAdmin, ResumenImportacion } from '../lib/api';
 import { useProducts } from '../context/ProductContext';
 import { useToast } from '../context/ToastContext';
 import { formatPrice, normalizar, plural } from '../utils/formatters';
 import { EmptyState, PageTitle, ProductImage, SearchBox, Sheet, Toggle } from '../components/ui';
+import EditarProducto from '../components/EditarProducto';
 
-type Filtro = 'todos' | 'destacados' | 'sin-foto' | 'ocultos';
+type Filtro = 'todos' | 'destacados' | 'editados' | 'sin-foto' | 'ocultos';
 const POR_PAGINA = 60;
 
 const Card: React.FC<{ title: string; children: React.ReactNode; right?: React.ReactNode }> = ({ title, children, right }) => (
@@ -46,6 +47,9 @@ const ProductsAdminPage: React.FC = () => {
   const fotoInput = useRef<HTMLInputElement>(null);
   const [fotoPara, setFotoPara] = useState<string | null>(null);
   const [subiendo, setSubiendo] = useState<string | null>(null);
+
+  // edicion de precio / rubro / familia
+  const [editando, setEditando] = useState<ProductoAdmin | null>(null);
 
   const cargar = useCallback(async () => {
     try {
@@ -157,7 +161,7 @@ const ProductsAdminPage: React.FC = () => {
     const n = normalizar(q.trim());
     return data.productos.filter((p) =>
       (!rubro || p.rubro === rubro) &&
-      (filtro === 'todos' || (filtro === 'destacados' && p.destacado) || (filtro === 'sin-foto' && !p.imagen) ||
+      (filtro === 'todos' || (filtro === 'destacados' && p.destacado) || (filtro === 'editados' && p.editado) || (filtro === 'sin-foto' && !p.imagen) ||
         (filtro === 'ocultos' && p.oculto)) &&
       (!n || normalizar(p.descripcion).includes(n) || p.codigo.toLowerCase().includes(n)));
   }, [data, q, filtro, rubro]);
@@ -215,7 +219,7 @@ const ProductsAdminPage: React.FC = () => {
         <Card title="Fotos, destacados y ocultos">
           <SearchBox value={q} onChange={setQ} placeholder="Buscar por nombre o código" />
           <div className="flex gap-2 overflow-x-auto hide-scrollbar py-3">
-            {([['todos', 'Todos'], ['destacados', 'Destacados'], ['sin-foto', 'Sin foto'], ['ocultos', 'Ocultos']] as [Filtro, string][]).map(([k, l]) => (
+            {([['todos', 'Todos'], ['destacados', 'Destacados'], ['editados', 'Editados'], ['sin-foto', 'Sin foto'], ['ocultos', 'Ocultos']] as [Filtro, string][]).map(([k, l]) => (
               <button key={k} onClick={() => setFiltro(k)}
                       className={`flex-none h-9 px-3.5 rounded-full text-sm font-bold ${filtro === k ? 'bg-primary text-white' : 'bg-field text-ink-2'}`}>
                 {l}
@@ -247,13 +251,21 @@ const ProductsAdminPage: React.FC = () => {
                       </span>
                     )}
                   </button>
-                  <div className="flex-1 min-w-0">
-                    <div className="text-sm font-bold leading-tight line-clamp-2">{p.descripcion}</div>
+                  <button onClick={() => setEditando(p)} aria-label={`Editar ${p.descripcion}`}
+                          className="flex-1 min-w-0 text-left rounded-xl -my-1 py-1 px-1 hover:bg-field group">
+                    <div className="text-sm font-bold leading-tight line-clamp-2 text-ink">
+                      {p.descripcion}
+                      <Pencil size={13} className="inline ml-1.5 -mt-0.5 text-muted group-hover:text-primary" />
+                    </div>
                     <div className="text-xs text-muted mt-0.5 truncate">
                       Cód. {p.codigo} · {nombreRubro(p.rubro)}{p.familia && ` · ${p.familia}`}
                     </div>
-                    <div className="text-sm font-extrabold text-primary">{formatPrice(p.precio)}</div>
-                  </div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm font-extrabold text-primary">{formatPrice(p.precio)}</span>
+                      {p.precio !== p.precio_pdf && <span className="text-xs text-muted line-through">{formatPrice(p.precio_pdf)}</span>}
+                      {p.editado && <span className="px-1.5 py-px rounded-full text-[10px] font-extrabold uppercase bg-accent/10 text-accent">Editado</span>}
+                    </div>
+                  </button>
                   <div className="flex items-center gap-1 flex-none">
                     <button onClick={() => configurar(p, { destacado: !p.destacado })}
                             aria-label={p.destacado ? 'Quitar del inicio' : 'Destacar en el inicio'} aria-pressed={p.destacado}
@@ -286,6 +298,15 @@ const ProductsAdminPage: React.FC = () => {
         </Card>
       )}
 
+      {data && (
+        <EditarProducto
+          producto={editando}
+          catalogo={data}
+          onClose={() => setEditando(null)}
+          onGuardado={(msg) => { setEditando(null); toast(msg); cargar(); refreshProducts(); }}
+        />
+      )}
+
       <Sheet open={!!resumen} onClose={() => { if (!importando) { setResumen(null); setArchivo(null); } }} title="Revisá antes de aplicar">
         {resumen && (
           <div className="flex flex-col gap-4">
@@ -315,13 +336,21 @@ const ProductsAdminPage: React.FC = () => {
                 <div className="text-sm text-ink-3">{resumen.ejemplos.bajas.join(' · ')}{resumen.bajas > resumen.ejemplos.bajas.length && ' …'}</div>
               </div>
             )}
+            {resumen.precios_editados > 0 && (
+              <div className="p-3 rounded-2xl bg-tint text-primary text-sm">
+                <b>{plural(resumen.precios_editados, 'precio editado a mano se reemplaza', 'precios editados a mano se reemplazan')}</b> por el del PDF.
+              </div>
+            )}
             {resumen.omitidos > 0 && (
               <div className="p-3 rounded-2xl bg-danger-bg text-danger text-sm">
                 <b>{plural(resumen.omitidos, 'renglón no se pudo leer', 'renglones no se pudieron leer')}</b> y se van a ignorar:
                 <div className="mt-1 text-xs">{resumen.ejemplos.omitidos.join(' · ')}</div>
               </div>
             )}
-            <div className="text-xs text-muted">Las fotos, los destacados y los productos ocultos se conservan.</div>
+            <div className="text-xs text-muted">
+              Las fotos, los destacados y los productos ocultos se conservan.
+              {resumen.editados > 0 && <> {plural(resumen.editados, 'producto mantiene', 'productos mantienen')} el rubro y la familia que editaste.</>}
+            </div>
             <div className="flex gap-2">
               <button onClick={() => { setResumen(null); setArchivo(null); }} disabled={importando}
                       className="flex-1 h-12 rounded-[14px] bg-tint text-primary font-bold">Cancelar</button>

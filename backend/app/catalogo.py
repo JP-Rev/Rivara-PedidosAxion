@@ -17,7 +17,7 @@ from datetime import datetime, timezone
 from typing import Optional
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from .auth import current_user, require_admin
 from .db import get_conn
@@ -117,8 +117,8 @@ def _rubros(conn) -> list[dict]:
     """Rubros presentes en el catalogo, en orden de pantalla, con su configuracion."""
     conf = {r["rubro"]: bool(r["pedido"]) for r in conn.execute("SELECT * FROM category_settings")}
     presentes = [r["rubro"] for r in conn.execute(
-        "SELECT rubro, MIN(orden) AS o, COUNT(*) AS n FROM products GROUP BY rubro ORDER BY o")]
-    cant = {r["rubro"]: r["n"] for r in conn.execute("SELECT rubro, COUNT(*) AS n FROM products GROUP BY rubro")}
+        "SELECT rubro, MIN(orden) AS o, COUNT(*) AS n FROM v_products GROUP BY rubro ORDER BY o")]
+    cant = {r["rubro"]: r["n"] for r in conn.execute("SELECT rubro, COUNT(*) AS n FROM v_products GROUP BY rubro")}
     orden = [r for r in ORDEN_RUBROS if r in presentes] + [r for r in presentes if r not in ORDEN_RUBROS]
     return [{"id": r, "nombre": nombre_lindo(r), "pedido": conf.get(r, True), "cantidad": cant[r]} for r in orden]
 
@@ -127,7 +127,7 @@ def _productos(conn, incluir_ocultos: bool) -> list:
     return conn.execute(
         f"""SELECT p.*, i.filename, i.updated_at AS img_at, h.codigo IS NOT NULL AS oculto,
                   f.codigo IS NOT NULL AS destacado, f.created_at AS destacado_at
-            FROM products p
+            FROM v_products p
             LEFT JOIN product_images i ON i.codigo = p.codigo
             LEFT JOIN hidden_products h ON h.codigo = p.codigo
             LEFT JOIN featured_products f ON f.codigo = p.codigo
@@ -180,6 +180,9 @@ def listar_admin(_admin: dict = Depends(require_admin)):
             "impuestos": r["impuestos"], "rubro": r["rubro"],
             "familia": nombre_lindo(r["familia"]) if r["familia"] else "",
             "oculto": bool(r["oculto"]), "destacado": bool(r["destacado"]),
+            # valores originales del PDF, para mostrar que cambio y poder volver
+            "editado": bool(r["editado"]), "precio_pdf": r["precio_pdf"], "rubro_pdf": r["rubro_pdf"],
+            "familia_pdf": nombre_lindo(r["familia_pdf"]) if r["familia_pdf"] else "",
             "imagen": _image_url(r["filename"], r["img_at"]) if r["filename"] else None,
         } for r in rows],
     }
@@ -221,6 +224,14 @@ async def subir(file: UploadFile = File(...), confirmar: bool = Query(False),
             "total": len(nuevos),
             "altas": len(altas), "bajas": len(bajas), "cambios_precio": len(cambios),
             "omitidos": len(raros),
+            # precios editados a mano: el PDF nuevo los reemplaza (el ajuste es provisorio)
+            "precios_editados": conn.execute(
+                "SELECT COUNT(*) FROM product_overrides WHERE precio IS NOT NULL").fetchone()[0],
+            # rubro/familia editados a mano: se mantienen
+            "editados": conn.execute(
+                f"""SELECT COUNT(*) FROM product_overrides WHERE (rubro IS NOT NULL OR familia IS NOT NULL)
+                    AND codigo IN ({','.join('?' * len(cod_nuevos))})""",
+                tuple(cod_nuevos)).fetchone()[0],
             "ejemplos": {
                 "altas": [p["descripcion"] for p in altas[:8]],
                 "bajas": [p["descripcion"] for p in bajas[:8]],
@@ -234,6 +245,10 @@ async def subir(file: UploadFile = File(...), confirmar: bool = Query(False),
 
         now = datetime.now(timezone.utc).isoformat()
         conn.execute("DELETE FROM products")
+        # El PDF nuevo manda en los precios: se descartan los precios editados a mano.
+        # Rubro y familia editados se conservan.
+        conn.execute("UPDATE product_overrides SET precio = NULL WHERE precio IS NOT NULL")
+        conn.execute("DELETE FROM product_overrides WHERE precio IS NULL AND rubro IS NULL AND familia IS NULL")
         conn.executemany(
             "INSERT INTO products (codigo, descripcion, precio, impuestos, rubro, familia, orden, updated_at) "
             "VALUES (:codigo, :descripcion, :precio, :impuestos, :rubro, :familia, :orden, :updated_at)",
@@ -267,6 +282,64 @@ def configurar_producto(codigo: str, data: ProductoPatch, _admin: dict = Depends
     return {"codigo": codigo, **data.model_dump(exclude_none=True)}
 
 
+def _clave(texto: str) -> str:
+    """'Sándwiches  de miga' -> 'SANDWICHES DE MIGA' (como vienen los nombres en el PDF)."""
+    t = re.sub(r"\s+", " ", texto).strip().upper()
+    return t.translate(str.maketrans("ÁÉÍÓÚÜ", "AEIOUU"))
+
+
+class AjustesIn(BaseModel):
+    # Campo ausente = no tocar. null = volver al valor del PDF.
+    precio: Optional[float] = Field(default=None, gt=0, lt=100_000_000)
+    rubro: Optional[str] = Field(default=None, max_length=60)
+    familia: Optional[str] = Field(default=None, max_length=80)
+
+
+@router.put("/admin/products/{codigo}/ajustes")
+def ajustar_producto(codigo: str, data: AjustesIn, _admin: dict = Depends(require_admin)):
+    """Precio, rubro y familia editados a mano. El precio vale hasta el proximo PDF; rubro y familia se mantienen."""
+    cambios = data.model_dump(exclude_unset=True)
+    with get_conn() as conn:
+        pdf = conn.execute("SELECT * FROM products WHERE codigo = ?", (codigo,)).fetchone()
+        if not pdf:
+            raise HTTPException(404, "Producto no encontrado")
+        actual = conn.execute("SELECT * FROM product_overrides WHERE codigo = ?", (codigo,)).fetchone()
+        nuevo = {k: (actual[k] if actual else None) for k in ("precio", "rubro", "familia")}
+        for k, v in cambios.items():
+            if isinstance(v, str):
+                v = re.sub(r"\s+", " ", v).strip().upper() or None
+                if k == "rubro" and v is None:
+                    raise HTTPException(400, "El rubro no puede quedar vacío")
+                if v:
+                    # Si ya existe (con o sin tildes), se usa el nombre existente: no se duplica
+                    existentes = {_clave(r[0]): r[0] for r in conn.execute(
+                        f"SELECT DISTINCT {k} FROM v_products WHERE {k} != ''")}  # k: lista cerrada
+                    v = existentes.get(_clave(v), v)
+            if k == "precio" and v is not None:
+                v = round(v, 2)
+            iguales = (_clave(v) == _clave(pdf[k])) if isinstance(v, str) else v == pdf[k]
+            nuevo[k] = None if iguales else v   # igual al PDF = no es un ajuste
+        if all(v is None for v in nuevo.values()):
+            conn.execute("DELETE FROM product_overrides WHERE codigo = ?", (codigo,))
+        else:
+            conn.execute(
+                """INSERT INTO product_overrides (codigo, precio, rubro, familia, updated_at) VALUES (?, ?, ?, ?, ?)
+                   ON CONFLICT(codigo) DO UPDATE SET precio = excluded.precio, rubro = excluded.rubro,
+                       familia = excluded.familia, updated_at = excluded.updated_at""",
+                (codigo, nuevo["precio"], nuevo["rubro"], nuevo["familia"], datetime.now(timezone.utc).isoformat()),
+            )
+        row = conn.execute("SELECT * FROM v_products WHERE codigo = ?", (codigo,)).fetchone()
+    return {"codigo": codigo, "precio": row["precio"], "rubro": row["rubro"],
+            "familia": nombre_lindo(row["familia"]) if row["familia"] else "", "editado": bool(row["editado"])}
+
+
+@router.delete("/admin/products/{codigo}/ajustes")
+def quitar_ajustes(codigo: str, _admin: dict = Depends(require_admin)):
+    with get_conn() as conn:
+        conn.execute("DELETE FROM product_overrides WHERE codigo = ?", (codigo,))
+    return {"ok": True}
+
+
 class RubroPatch(BaseModel):
     pedido: bool
 
@@ -274,7 +347,7 @@ class RubroPatch(BaseModel):
 @router.patch("/admin/rubros/{rubro}")
 def configurar_rubro(rubro: str, data: RubroPatch, _admin: dict = Depends(require_admin)):
     with get_conn() as conn:
-        if not conn.execute("SELECT 1 FROM products WHERE rubro = ?", (rubro,)).fetchone():
+        if not conn.execute("SELECT 1 FROM v_products WHERE rubro = ?", (rubro,)).fetchone():
             raise HTTPException(404, "Rubro inexistente")
         conn.execute("INSERT INTO category_settings (rubro, pedido) VALUES (?, ?) "
                      "ON CONFLICT(rubro) DO UPDATE SET pedido = excluded.pedido", (rubro, int(data.pedido)))
@@ -293,7 +366,7 @@ def precios_reales(conn, items: list[dict], solo_pedibles: bool = False) -> tupl
     salida, total = [], 0.0
     for it in items:
         row = conn.execute(
-            """SELECT p.* FROM products p LEFT JOIN hidden_products h ON h.codigo = p.codigo
+            """SELECT p.* FROM v_products p LEFT JOIN hidden_products h ON h.codigo = p.codigo
                WHERE p.codigo = ? AND (h.codigo IS NULL OR ?)""",
             (it["codigo"], 0 if solo_pedibles else 1),
         ).fetchone()

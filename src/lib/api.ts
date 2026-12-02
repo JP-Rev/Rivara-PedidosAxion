@@ -92,6 +92,16 @@ export interface ProductoAdmin extends Omit<Producto, 'pedido'> {
   impuestos: number;
   oculto: boolean;
   destacado: boolean;
+  editado: boolean;      // tiene precio/rubro/familia editados a mano
+  precio_pdf: number;
+  rubro_pdf: string;
+  familia_pdf: string;
+}
+
+export interface Ajustes {
+  precio?: number | null;  // null = volver al valor del PDF
+  rubro?: string | null;
+  familia?: string | null;
 }
 
 export interface CatalogoAdmin {
@@ -107,6 +117,8 @@ export interface ResumenImportacion {
   bajas: number;
   cambios_precio: number;
   omitidos: number;
+  editados: number;          // con rubro/familia editados (se mantienen)
+  precios_editados: number;  // precios editados a mano que el PDF reemplaza
   ejemplos: {
     altas: string[];
     bajas: string[];
@@ -159,6 +171,11 @@ export const api = {
     patch<{ oculto?: boolean; destacado?: boolean }>(`/admin/products/${enc(codigo)}`, cambios),
   configurarRubro: (rubro: string, pedido: boolean) =>
     patch<{ pedido: boolean }>(`/admin/rubros/${enc(rubro)}`, { pedido }),
+  ajustarProducto: (codigo: string, ajustes: Ajustes) =>
+    request<{ precio: number; rubro: string; familia: string; editado: boolean }>(
+      `/admin/products/${enc(codigo)}/ajustes`, { method: 'PUT', body: JSON.stringify(ajustes) }),
+  quitarAjustes: (codigo: string) =>
+    request<{ ok: boolean }>(`/admin/products/${enc(codigo)}/ajustes`, { method: 'DELETE' }),
   subirImagen: (codigo: string, file: File) =>
     request<{ url: string }>(`/admin/products/${enc(codigo)}/image`, { method: 'PUT', body: fileForm(file) }),
   borrarImagen: (codigo: string) =>

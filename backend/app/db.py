@@ -65,6 +65,16 @@ CREATE TABLE IF NOT EXISTS category_settings (rubro TEXT PRIMARY KEY, pedido INT
 
 CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT);
 
+-- Ajustes manuales del admin sobre lo que vino en el PDF (NULL = usar el valor del PDF).
+-- El precio es provisorio: al importar un PDF nuevo se borra. Rubro y familia se conservan.
+CREATE TABLE IF NOT EXISTS product_overrides (
+    codigo     TEXT PRIMARY KEY,
+    precio     REAL,
+    rubro      TEXT,
+    familia    TEXT,
+    updated_at TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS product_images (
     codigo     TEXT PRIMARY KEY,                     -- codigo del producto (Google Sheets)
     filename   TEXT NOT NULL,                        -- archivo dentro de IMAGES_DIR
@@ -82,6 +92,20 @@ def _migrate(conn: sqlite3.Connection) -> None:
         conn.execute("ALTER TABLE orders ADD COLUMN user_id INTEGER REFERENCES users(id)")
 
 
+# Catalogo vigente = PDF + ajustes manuales. Se recrea en cada arranque (es solo una consulta).
+VISTA_CATALOGO = """
+DROP VIEW IF EXISTS v_products;
+CREATE VIEW v_products AS
+SELECT p.codigo, p.descripcion, p.impuestos, p.orden, p.updated_at,
+       COALESCE(o.precio, p.precio)   AS precio,
+       COALESCE(o.rubro, p.rubro)     AS rubro,
+       COALESCE(o.familia, p.familia) AS familia,
+       p.precio AS precio_pdf, p.rubro AS rubro_pdf, p.familia AS familia_pdf,
+       o.codigo IS NOT NULL AS editado
+FROM products p LEFT JOIN product_overrides o ON o.codigo = p.codigo;
+"""
+
+
 def init_db() -> None:
     os.makedirs(os.path.dirname(DB_PATH) or ".", exist_ok=True)
     os.makedirs(IMAGES_DIR, exist_ok=True)
@@ -89,6 +113,7 @@ def init_db() -> None:
         conn.execute("PRAGMA journal_mode=WAL")
         conn.executescript(SCHEMA)
         _migrate(conn)
+        conn.executescript(VISTA_CATALOGO)
 
 
 @contextmanager
