@@ -84,7 +84,7 @@ export const CartBar: React.FC = () => {
   const { open } = useCartUI();
   if (cartCount === 0) return null;
   return (
-    <div className="fixed inset-x-0 bottom-[calc(16px+env(safe-area-inset-bottom))] z-[35] px-5 pointer-events-none">
+    <div className="fixed inset-x-0 bottom-[calc(88px+env(safe-area-inset-bottom))] z-[35] px-5 pointer-events-none">
       <button onClick={open}
               className="pointer-events-auto w-full max-w-[520px] mx-auto h-[62px] rounded-xl flex items-center gap-3 px-[18px] bg-primary hover:bg-primary-dark text-white shadow-[0_14px_30px_rgba(116,31,72,0.35)]">
         <span className="min-w-7 h-7 px-2 rounded-full bg-accent text-[13px] font-extrabold flex items-center justify-center">{cartCount}</span>
