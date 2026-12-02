@@ -16,7 +16,7 @@ const RubroPills: React.FC<{
     ...rubros.map((r) => ({ id: r.id, nombre: r.nombre })),
   ];
   return (
-    <div className="flex gap-3 overflow-x-auto hide-scrollbar px-5 pt-4 pb-[18px]" role="tablist" aria-label="Rubros">
+    <div className="flex gap-2 overflow-x-auto hide-scrollbar px-5 pt-3 pb-3.5" role="tablist" aria-label="Rubros">
       {items.map((r) => {
         const on = activo === r.id;
         const foto = r.id ? fotoDe(r.id) : null;
@@ -26,12 +26,12 @@ const RubroPills: React.FC<{
             role="tab"
             aria-selected={on}
             onClick={() => onSelect(r.id)}
-            className={`flex-none h-[60px] pl-2 pr-5 rounded-full flex items-center gap-2.5 text-[15px] font-bold whitespace-nowrap ${
-              on ? 'bg-primary text-white shadow-brand' : 'bg-white text-ink-2 shadow-pill'
+            className={`flex-none h-[42px] pl-1.5 pr-3.5 rounded-full flex items-center gap-2 text-[13px] font-bold whitespace-nowrap ${
+              on ? 'bg-spot text-white shadow-[0_4px_10px_rgba(201,0,130,0.3)]' : 'bg-white text-ink-2 shadow-[0_4px_12px_rgba(150,150,154,0.22)]'
             }`}
           >
             <span
-              className="w-11 h-11 rounded-full flex items-center justify-center text-base font-extrabold text-primary bg-cover bg-center"
+              className="w-[30px] h-[30px] rounded-full flex items-center justify-center text-xs font-extrabold text-primary bg-cover bg-center"
               style={{ backgroundColor: on ? '#fff' : tinteDe(r.id ?? 'todos'), backgroundImage: foto ? `url("${foto}")` : undefined }}
             >
               {!foto && r.nombre.charAt(0)}

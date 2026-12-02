@@ -98,11 +98,12 @@ const SearchBar: React.FC<{ className?: string }> = ({ className = '' }) => {
 const BottomNav: React.FC<{ tabs: Tab[] }> = ({ tabs }) => {
   const { pathname } = useLocation();
   return (
+    // Fija al borde inferior, a todo el ancho y con fondo solido: el contenido no se ve por detras
     <nav aria-label="Navegación principal"
-         className="fixed inset-x-0 bottom-0 z-40 px-3 pb-[calc(10px+env(safe-area-inset-bottom))] pointer-events-none">
+         className="fixed inset-x-0 bottom-0 z-40 bg-white border-t border-line shadow-[0_-4px_14px_rgba(31,26,29,0.06)] pb-[env(safe-area-inset-bottom)]">
       <div
-        className="pointer-events-auto mx-auto h-[68px] bg-white rounded-[22px] shadow-nav grid items-center px-1.5"
-        style={{ maxWidth: tabs.length * 140, gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}
+        className="mx-auto h-[62px] grid items-center px-1.5"
+        style={{ maxWidth: tabs.length * 150, gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}
       >
         {tabs.map((t) => {
           const on = pathname === t.to;
@@ -230,7 +231,7 @@ const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
           )}
         </header>
 
-        <main className="flex-1 w-full pb-[180px]">{children}</main>
+        <main className="flex-1 w-full pb-[150px]">{children}</main>
 
         <BottomNav tabs={tabs} />
         {!isAdmin && <CartSheet open={cartOpen} onClose={() => setCartOpen(false)} />}
