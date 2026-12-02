@@ -4,7 +4,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useProducts } from '../context/ProductContext';
 import RubroPills from '../components/RubroPills';
-import { CartBar, FeaturedCard, GridSkeleton } from '../components/ProductCards';
+import { CartBar, GridSkeleton, ProductCard } from '../components/ProductCards';
 import { EmptyState } from '../components/ui';
 
 const saludo = () => {
@@ -40,7 +40,7 @@ const HomePage: React.FC = () => {
   return (
     <div>
       {/* Banda magenta que continua el encabezado (como el amarillo de Mercado Libre) */}
-      <div className="bg-[linear-gradient(180deg,#C90082_0%,#C90082_55%,#ffffff_100%)]">
+      <div className="bg-[linear-gradient(180deg,#C90082_0%,#C90082_62%,#ffffff_100%)] pb-2">
         <div className="max-w-[1120px] mx-auto pt-4">
           <div className="px-5 text-base leading-snug text-white">
             {saludo()}{nombre && `, ${nombre}`}! <strong className="font-extrabold">¿Qué vas a pedir hoy?</strong>
@@ -61,26 +61,24 @@ const HomePage: React.FC = () => {
         </div>
       </div>
 
-      <div className="max-w-[1120px] mx-auto px-3 sm:px-5 mt-2">
-        {/* Bloque de destacados, como "Ofertazos" de Mercado Libre */}
-        <section className="rounded-3xl bg-[linear-gradient(160deg,#C90082_0%,#800053_100%)] pt-1 pb-4 shadow-[0_12px_30px_rgba(128,0,83,0.25)]">
-          <SectionTitle title="Destacados" to="/pedido" link="Ver todo" claro />
-          <div className="px-3 sm:px-4">
-            {loading ? (
-              <GridSkeleton />
-            ) : destacados.length ? (
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {destacados.map((p) => <FeaturedCard key={p.codigo} p={p} />)}
-              </div>
-            ) : (
-              <EmptyState title="Todavía no hay destacados" text="Mirá todos los productos y armá tu pedido.">
-                <Link to="/pedido" className="inline-block mt-4 h-11 leading-[44px] px-5 rounded-xl bg-spot text-white font-bold hover:text-white">
-                  Ver productos
-                </Link>
-              </EmptyState>
-            )}
-          </div>
-        </section>
+      {/* Zona de productos en blanco (el color queda arriba, como en Mercado Libre) */}
+      <div className="max-w-[1120px] mx-auto mt-2">
+        <SectionTitle title="Destacados" to="/pedido" link="Ver todo" />
+        <div className="px-5">
+          {loading ? (
+            <GridSkeleton />
+          ) : destacados.length ? (
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-x-3.5 gap-y-4">
+              {destacados.map((p) => <ProductCard key={p.codigo} p={p} />)}
+            </div>
+          ) : (
+            <EmptyState title="Todavía no hay destacados" text="Mirá todos los productos y armá tu pedido.">
+              <Link to="/pedido" className="inline-block mt-4 h-11 leading-[44px] px-5 rounded-xl bg-spot text-white font-bold hover:text-white">
+                Ver productos
+              </Link>
+            </EmptyState>
+          )}
+        </div>
       </div>
       <CartBar />
     </div>

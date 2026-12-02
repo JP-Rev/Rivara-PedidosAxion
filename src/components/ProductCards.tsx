@@ -1,5 +1,5 @@
 import React from 'react';
-import { Minus, Plus } from 'lucide-react';
+import { Minus, Plus, ShoppingCart } from 'lucide-react';
 import type { Producto } from '../lib/api';
 import { useOrder } from '../context/OrderContext';
 import { formatPrice } from '../utils/formatters';
@@ -23,12 +23,16 @@ const Stepper: React.FC<{ p: Producto; qty: number; grande?: boolean }> = ({ p, 
   );
 };
 
+// Agregar al carrito: carrito con un "+" chico, como en Mercado Libre
 const AddButton: React.FC<{ p: Producto }> = ({ p }) => {
   const { setQty } = useOrder();
   return (
-    <button onClick={() => setQty(p, 1)} aria-label={`Agregar ${p.descripcion}`}
-            className="w-11 h-11 rounded-full flex items-center justify-center bg-primary hover:bg-primary-dark text-white flex-none shadow-[0_6px_14px_rgba(116,31,72,0.3)]">
-      <Plus size={16} strokeWidth={2.75} />
+    <button onClick={() => setQty(p, 1)} aria-label={`Agregar ${p.descripcion} al pedido`} title="Agregar al pedido"
+            className="relative w-11 h-11 rounded-full flex items-center justify-center bg-white border-[1.5px] border-spot/30 text-spot flex-none hover:bg-tint hover:border-spot active:scale-95 transition">
+      <ShoppingCart size={19} strokeWidth={2.1} />
+      <span className="absolute top-[7px] right-[6px] w-[14px] h-[14px] rounded-full bg-spot text-white flex items-center justify-center ring-2 ring-white">
+        <Plus size={10} strokeWidth={3.5} />
+      </span>
     </button>
   );
 };
@@ -57,26 +61,6 @@ export const ProductCard: React.FC<{ p: Producto }> = ({ p }) => {
         </>
       )}
     </div>
-  );
-};
-
-// Tarjeta grande para los destacados del inicio
-export const FeaturedCard: React.FC<{ p: Producto }> = ({ p }) => {
-  const { qtyOf } = useOrder();
-  const qty = qtyOf(p.codigo);
-  return (
-    <article className="bg-white rounded-3xl overflow-hidden shadow-card">
-      <ProductImage src={p.imagen} alt={p.descripcion} tinte={p.rubro} className="aspect-[16/9]" iconSize={40} />
-      <EtiquetasFila suave={p.etiquetas.suave} promo={p.etiquetas.promo} className="-mt-[22px] px-3" />
-      <div className="p-4 flex items-end justify-between gap-3">
-        <div className="min-w-0">
-          <h3 className="m-0 text-lg font-extrabold leading-tight text-ink">{p.descripcion}</h3>
-          {p.familia && <div className="text-sm text-muted mt-1">{p.familia}</div>}
-          <div className="mt-2 text-xl font-extrabold text-primary">{formatPrice(p.precio)}</div>
-        </div>
-        {qty === 0 ? <AddButton p={p} /> : <Stepper p={p} qty={qty} grande />}
-      </div>
-    </article>
   );
 };
 
