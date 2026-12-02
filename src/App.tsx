@@ -11,6 +11,7 @@ import RegisterPage from './pages/RegisterPage';
 import ForgotPasswordPage from './pages/ForgotPasswordPage';
 import ResetPasswordPage from './pages/ResetPasswordPage';
 import Layout from './components/Layout';
+import Splash from './components/Splash';
 import ProtectedRoute from './components/ProtectedRoute';
 import { AuthProvider } from './context/AuthContext';
 import { ProductProvider } from './context/ProductContext';
@@ -23,6 +24,7 @@ const admin = (el: JSX.Element) => <ProtectedRoute role="admin">{el}</ProtectedR
 function App() {
   return (
     <Router>
+      <Splash />
       <ToastProvider>
         <AuthProvider>
           <ProductProvider>

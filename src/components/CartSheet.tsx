@@ -46,7 +46,7 @@ const CartSheet: React.FC<{ open: boolean; onClose: () => void }> = ({ open, onC
       await completeOrder(name.trim().toUpperCase(), pay, obs);
       setObs('');
       setDone(true);
-      window.setTimeout(onClose, 3500);
+      window.setTimeout(onClose, 7000); // tiempo para leer que se acerque al mostrador
     } catch (e: any) {
       setError(e.message);
     } finally {

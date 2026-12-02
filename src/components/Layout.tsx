@@ -25,25 +25,6 @@ const SUBTITULOS: Record<string, string> = {
   '/usuarios': 'Usuarios',
 };
 
-const Splash: React.FC = () => {
-  const [visible, setVisible] = useState(() => {
-    try { return !sessionStorage.getItem('pa_splash'); } catch { return false; }
-  });
-  useEffect(() => {
-    if (!visible) return;
-    try { sessionStorage.setItem('pa_splash', '1'); } catch { /* modo privado */ }
-    const t = window.setTimeout(() => setVisible(false), 1800);
-    return () => window.clearTimeout(t);
-  }, [visible]);
-  if (!visible) return null;
-  return (
-    <div onClick={() => setVisible(false)}
-         className="fixed inset-0 z-[100] bg-[linear-gradient(180deg,#46002D_0%,#C90082_100%)] flex flex-col items-center justify-center">
-      <img src={logoBlanco} alt="Axion energy" className="w-[220px] h-auto" />
-      <div className="mt-6 text-[15px] font-bold text-white/90 tracking-[0.08em] uppercase">Hacé tu pedido</div>
-    </div>
-  );
-};
 
 // Buscador del encabezado (estilo Frávega: borde de color y boton con lupa a la derecha).
 // En Pedido y Precios filtra en vivo (?q=); desde el Inicio lleva a Pedido con lo buscado.
@@ -173,7 +154,6 @@ const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   if (!user) {
     return (
       <div className="min-h-dvh bg-white flex flex-col">
-        <Splash />
         <main className="flex-1 w-full">{children}</main>
       </div>
     );
@@ -184,7 +164,6 @@ const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   return (
     <CartUI.Provider value={{ open: () => setCartOpen(true) }}>
       <div className="min-h-dvh bg-white flex flex-col">
-        <Splash />
         {/* Degradé del sitio de Axion (#46002D -> #C90082), como el amarillo de Mercado Libre */}
         <header className="sticky top-0 z-40 bg-[linear-gradient(180deg,#46002D_0%,#9A0064_70%,#C90082_100%)] text-white shadow-[0_6px_18px_rgba(70,0,45,0.25)]">
           <div className="max-w-[1120px] mx-auto h-[76px] flex items-center gap-3.5 px-5">
