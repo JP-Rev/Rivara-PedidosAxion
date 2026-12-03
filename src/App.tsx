@@ -13,12 +13,15 @@ import ResetPasswordPage from './pages/ResetPasswordPage';
 import Layout from './components/Layout';
 import Splash from './components/Splash';
 import ProtectedRoute from './components/ProtectedRoute';
+import ClientRoute from './components/ClientRoute';
 import { AuthProvider } from './context/AuthContext';
 import { ProductProvider } from './context/ProductContext';
 import { OrderProvider } from './context/OrderContext';
 import { ToastProvider } from './context/ToastContext';
 
-const user = (el: JSX.Element) => <ProtectedRoute role="user">{el}</ProtectedRoute>;
+// El cliente no necesita cuenta: mira el catalogo y hace su pedido igual. El login queda
+// para el personal (que si lo necesita) y para quien quiera que su pedido lleve su nombre.
+const cliente = (el: JSX.Element) => <ClientRoute>{el}</ClientRoute>;
 const admin = (el: JSX.Element) => <ProtectedRoute role="admin">{el}</ProtectedRoute>;
 
 function App() {
@@ -37,10 +40,10 @@ function App() {
                   <Route path="/recuperar" element={<ForgotPasswordPage />} />
                   <Route path="/restablecer" element={<ResetPasswordPage />} />
 
-                  {/* Cliente */}
-                  <Route path="/" element={user(<HomePage />)} />
-                  <Route path="/pedido" element={user(<OrderPage />)} />
-                  <Route path="/prices" element={user(<PriceListPage />)} />
+                  {/* Cliente: sin cuenta */}
+                  <Route path="/" element={cliente(<HomePage />)} />
+                  <Route path="/pedido" element={cliente(<OrderPage />)} />
+                  <Route path="/prices" element={cliente(<PriceListPage />)} />
 
                   {/* Mostrador */}
                   <Route path="/counter" element={admin(<CounterPage />)} />

@@ -42,8 +42,16 @@ ProductCards, CartSheet, EditarProducto, EtiquetasABM, ui), `context/` (Auth, Pr
 
 ## Reglas de negocio que no son obvias
 
-- **Roles:** `user` ve Inicio (destacados + categorías), Pedido y Precios; `admin` ve Órdenes,
-  Procesadas, Productos y Usuarios. Al ingresar, admin cae en `/counter` y el cliente en `/`.
+- **La app se usa sin cuenta.** Inicio, Pedido y Precios son públicos y se puede pedir sin
+  registrarse: el pedido guarda el nombre que escribe el cliente y `orders.user_id` queda en NULL.
+  El login es **opcional**, y sirve para el personal y para que el pedido salga a nombre del
+  usuario. En la API eso lo permite `current_user_opt` (`auth.py`), que devuelve `None` en vez de
+  cortar con 401; `GET /products` y las fotos son públicos. En el front, `ClientRoute`.
+- **Tope anti-spam:** 20 pedidos por hora por IP, solo para los pedidos **sin cuenta**
+  (`pedido_limiter` en `main.py`). Generoso a propósito: varios clientes en el wifi del local
+  comparten la misma IP pública. Sin esto, cualquiera con la URL podía llenar el mostrador.
+- **Roles:** `admin` ve Órdenes, Procesadas, Productos y Usuarios, y al ingresar cae en
+  `/counter`; si abre una pantalla de cliente, `ClientRoute` lo devuelve a su panel.
 - **El cliente nunca ve códigos de producto ni impuestos.** El mostrador sí.
 - **Catálogo:** sale del PDF «Listado de precios» del sistema de la estación (RUBRO / FAMILIA /
   código / descripción / impuestos / precio), que el admin sube en Productos. Se lee con

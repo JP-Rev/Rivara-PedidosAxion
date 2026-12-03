@@ -43,14 +43,11 @@ export const ProductProvider: React.FC<{ children: React.ReactNode }> = ({ child
     }
   }, []);
 
+  // El catalogo es publico: se carga siempre, haya cuenta o no. Se vuelve a pedir cuando
+  // cambia la sesion (entrar o salir) para no quedarse con datos de hace rato.
   useEffect(() => {
-    if (user) {
-      setLoading(true);
-      refreshProducts();
-    } else {
-      setProductos([]);
-      setRubros([]);
-    }
+    setLoading(true);
+    refreshProducts();
   }, [user, refreshProducts]);
 
   const value = useMemo(() => {

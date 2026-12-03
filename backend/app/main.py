@@ -4,15 +4,16 @@ import uuid
 from datetime import datetime, timezone
 from typing import List, Literal, Optional
 
-from fastapi import Depends, FastAPI, HTTPException, Query
+from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from pydantic import BaseModel, Field
 
 from .admin import router as admin_router
 from .catalogo import precios_reales
 from .catalogo import router as catalogo_router
-from .auth import current_user, require_admin
+from .auth import client_ip, current_user_opt, require_admin
 from .auth import router as auth_router
 from .db import get_conn, init_db
+from .security import RateLimiter
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 
@@ -21,6 +22,10 @@ app = FastAPI(title="Pedidos Axion API", root_path="/api", docs_url=None, redoc_
 app.include_router(auth_router)
 app.include_router(admin_router)
 app.include_router(catalogo_router)
+
+# Pedidos sin cuenta: tope por IP para que nadie llene el mostrador de pedidos falsos.
+# Generoso a proposito: varios clientes en el wifi del local comparten la misma IP publica.
+pedido_limiter = RateLimiter(max_hits=20, window_s=60 * 60)
 
 Status = Literal["pending", "processed"]
 AuthStatus = Literal["pending", "authorized", "rejected"]
@@ -86,7 +91,12 @@ def list_orders(status: Optional[Status] = Query(None), _admin: dict = Depends(r
 
 
 @app.post("/orders", status_code=201)
-def create_order(order: OrderCreate, user: dict = Depends(current_user)):
+def create_order(order: OrderCreate, request: Request,
+                 user: Optional[dict] = Depends(current_user_opt)):
+    """Alta de un pedido. Se puede pedir SIN cuenta: el nombre que da el cliente es lo que ve
+    el mostrador, y user_id queda en NULL. Con sesion iniciada, el pedido queda asociado."""
+    if user is None and not pedido_limiter.allow(client_ip(request)):
+        raise HTTPException(429, "Hubo muchos pedidos desde esta conexión. Probá en un rato.")
     order_id = str(uuid.uuid4())
     with get_conn() as conn:
         items, total = precios_reales(conn, [i.model_dump() for i in order.items], solo_pedibles=True)
@@ -102,7 +112,7 @@ def create_order(order: OrderCreate, user: dict = Depends(current_user)):
                 json.dumps(items, ensure_ascii=False),
                 now_iso(),
                 order.observations or "",
-                user["id"],
+                user["id"] if user else None,
             ),
         )
         row = conn.execute("SELECT * FROM orders WHERE id = ?", (order_id,)).fetchone()

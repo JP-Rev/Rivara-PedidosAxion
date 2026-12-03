@@ -118,18 +118,37 @@ def crear_token_reset(conn, user_id: int) -> str:
 
 # ---------- dependencias para proteger rutas ----------
 
-def current_user(pa_session: Optional[str] = Cookie(default=None)) -> dict:
+def _usuario_de_cookie(pa_session: Optional[str]) -> Optional[dict]:
+    """Usuario de la cookie de sesion, o None si no hay cookie o la sesion vencio."""
     if not pa_session:
-        raise HTTPException(401, "No iniciaste sesión")
+        return None
     with get_conn() as conn:
         row = conn.execute(
             """SELECT u.* FROM sessions s JOIN users u ON u.id = s.user_id
                WHERE s.token_hash = ? AND s.expires_at > ?""",
             (token_hash(pa_session), utcnow().isoformat()),
         ).fetchone()
-    if not row:
+    return public_user(row) if row else None
+
+
+def current_user_opt(pa_session: Optional[str] = Cookie(default=None)) -> Optional[dict]:
+    """Sesion si la hay, None si no: NUNCA corta con 401.
+
+    La app se usa sin cuenta (mirar el catalogo y hacer un pedido), asi que esos endpoints
+    piden la sesion con esta dependencia y solo la usan para mejorar la experiencia
+    (por ejemplo, guardar el pedido a nombre del usuario).
+    """
+    return _usuario_de_cookie(pa_session)
+
+
+def current_user(pa_session: Optional[str] = Cookie(default=None)) -> dict:
+    """Sesion obligatoria: para el panel del personal y lo que es propio de cada usuario."""
+    if not pa_session:
+        raise HTTPException(401, "No iniciaste sesión")
+    user = _usuario_de_cookie(pa_session)
+    if not user:
         raise HTTPException(401, "Sesión vencida")
-    return public_user(row)
+    return user
 
 
 def require_admin(user: dict = Depends(current_user)) -> dict:

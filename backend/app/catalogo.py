@@ -19,7 +19,7 @@ from typing import Literal, Optional
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
 from pydantic import BaseModel, Field
 
-from .auth import current_user, require_admin
+from .auth import require_admin
 from .db import get_conn
 
 router = APIRouter(tags=["catalogo"])
@@ -147,8 +147,12 @@ def _actualizado(conn):
 
 
 @router.get("/products")
-def listar(user: dict = Depends(current_user)):
-    """Catalogo para la app. Al cliente no se le manda nada que no deba ver (ni ocultos ni impuestos)."""
+def listar():
+    """Catalogo para la app. PUBLICO: se puede mirar sin cuenta.
+
+    Al cliente no se le manda nada que no deba ver (ni ocultos ni impuestos, ni precios de
+    rubros que no se piden). El codigo viaja porque identifica al producto en el pedido.
+    """
     from .admin import _image_url
     with get_conn() as conn:
         rubros = _rubros(conn)

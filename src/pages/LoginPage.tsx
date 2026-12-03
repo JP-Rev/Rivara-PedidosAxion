@@ -34,7 +34,7 @@ const LoginPage: React.FC = () => {
   };
 
   return (
-    <AuthCard icon={<LogIn size={32} />} title="Ingresá a tu cuenta" subtitle="Para hacer tu pedido y ver los precios">
+    <AuthCard icon={<LogIn size={32} />} title="Ingresá a tu cuenta" subtitle="Para el personal del mostrador y para que tu pedido salga a tu nombre">
       <form onSubmit={handleSubmit} className="flex flex-col gap-3.5">
         <ErrorBox message={error} />
 
@@ -63,6 +63,13 @@ const LoginPage: React.FC = () => {
         ¿No tenés cuenta?{' '}
         <Link to="/registro" className="text-primary font-bold hover:text-accent">
           Registrate
+        </Link>
+      </p>
+
+      <p className="text-center text-sm text-gray-600 mt-2">
+        O{' '}
+        <Link to="/" className="text-primary font-bold hover:text-accent">
+          hacé tu pedido sin cuenta
         </Link>
       </p>
     </AuthCard>

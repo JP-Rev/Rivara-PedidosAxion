@@ -1,7 +1,8 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import {
-  Archive, ClipboardList, Home, LogOut, Package, Search, ShoppingBag, Tag, Users, UtensilsCrossed, X,
+  Archive, ClipboardList, Home, LogIn, LogOut, Package, Search, ShoppingBag, Tag, Users,
+  UtensilsCrossed, X,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useOrder } from '../context/OrderContext';
@@ -14,6 +15,9 @@ const CartUI = createContext<{ open: () => void }>({ open: () => {} });
 export const useCartUI = () => useContext(CartUI);
 
 interface Tab { to: string; label: string; icon: React.ReactNode; badge?: number }
+
+// Pantallas de cuenta: van sin encabezado ni barra inferior (la tarjeta ocupa todo)
+const RUTAS_AUTH = ['/login', '/registro', '/recuperar', '/restablecer'];
 
 const SUBTITULOS: Record<string, string> = {
   '/': 'Hacé tu pedido',
@@ -122,8 +126,8 @@ const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   // Alto del encabezado (--hh en index.css): en <html> para que tambien lo vean los avisos
   useEffect(() => {
     const html = document.documentElement;
-    html.classList.toggle('layout-admin', !!user && isAdmin);
-    html.classList.toggle('layout-cliente', !!user && !isAdmin);
+    html.classList.toggle('layout-admin', isAdmin);
+    html.classList.toggle('layout-cliente', !isAdmin);
   }, [user, isAdmin]);
 
   const hoy = localIso(new Date());
@@ -150,8 +154,9 @@ const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
     navigate('/login', { replace: true });
   };
 
-  // Pantallas de ingreso/registro: sin barras
-  if (!user) {
+  // Pantallas de cuenta: sin barras. Antes alcanzaba con mirar si habia sesion, pero ahora
+  // el cliente navega sin cuenta y tiene que ver el encabezado y la barra igual.
+  if (RUTAS_AUTH.includes(pathname)) {
     return (
       <div className="min-h-dvh bg-white flex flex-col">
         <main className="flex-1 w-full">{children}</main>
@@ -174,7 +179,9 @@ const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
             {!isAdmin && <div className="flex-1 sm:hidden" />}
             <div className={`min-w-0 flex-1 border-l border-white/25 pl-3.5 ${isAdmin ? '' : 'hidden sm:block sm:flex-none sm:w-[170px]'}`}>
               <div className="text-xs font-extrabold uppercase tracking-[0.06em] text-accent-soft">
-                {isAdmin ? 'Panel del personal' : `Hola, ${user.name.split(' ')[0]}`}
+                {isAdmin ? 'Panel del personal'
+                  : user ? `Hola, ${user.name.split(' ')[0]}`
+                  : 'Bienvenido'}
               </div>
               <div className="text-[15px] font-bold text-white truncate mt-0.5">{SUBTITULOS[pathname] ?? ''}</div>
             </div>
@@ -193,14 +200,25 @@ const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
                 )}
               </button>
             )}
-            <button
-              onClick={salir}
-              aria-label="Cerrar sesión"
-              title="Cerrar sesión"
-              className="w-[46px] h-[46px] rounded-full bg-white/15 text-white flex items-center justify-center flex-none hover:bg-white/25"
-            >
-              <LogOut size={20} />
-            </button>
+            {user ? (
+              <button
+                onClick={salir}
+                aria-label="Cerrar sesión"
+                title="Cerrar sesión"
+                className="w-[46px] h-[46px] rounded-full bg-white/15 text-white flex items-center justify-center flex-none hover:bg-white/25"
+              >
+                <LogOut size={20} />
+              </button>
+            ) : (
+              <Link
+                to="/login"
+                aria-label="Ingresar"
+                title="Ingresar"
+                className="w-[46px] h-[46px] rounded-full bg-white/15 text-white flex items-center justify-center flex-none hover:bg-white/25"
+              >
+                <LogIn size={20} />
+              </Link>
+            )}
           </div>
           {/* En el celular el buscador va abajo del logo, a todo el ancho */}
           {!isAdmin && (
