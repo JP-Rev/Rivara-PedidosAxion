@@ -12,7 +12,9 @@ registran, arman su pedido desde el celular y lo pagan/retiran en el mostrador. 
   puertos), `vps/mail.md` (relay `mail` / red `mail_net`), `vps/backups.md` y
   `proyectos/monitoreos.md` (la app que hizo la misma migración desde la intranet).
 - Configuración: todo por `.env` (plantilla comentada en [`.env.example`](.env.example), bloque VPS e
-  intranet). Sitio de nginx del host: [`deploy/nginx/pedidosaxion-frodosoft.conf`](deploy/nginx/pedidosaxion-frodosoft.conf).
+  intranet). Sitio de nginx del host: [`deploy/nginx/pedidosaxion-com-ar.conf`](deploy/nginx/pedidosaxion-com-ar.conf)
+  y su snippet TLS propio [`ssl-origen-pedidosaxion.conf`](deploy/nginx/ssl-origen-pedidosaxion.conf):
+  el dominio es `pedidosaxion.com.ar`, así que el certificado wildcard de frodosoft no sirve.
 - El usuario trabaja paso a paso: un comando, mostrar la salida, seguir. Antes de tocar datos,
   volúmenes o configuración del servidor, ofrecé una forma de volver atrás.
 

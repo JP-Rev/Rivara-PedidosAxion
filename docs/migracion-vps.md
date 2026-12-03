@@ -13,7 +13,7 @@ camino (`proyectos/monitoreos.md` sección 12 de ese repo).
 
 | Qué | Valor |
 |---|---|
-| Subdominio | `pedidosaxion.frodosoft.com.ar` (hasta tener dominio propio, ver sección 9) |
+| Dominio | `pedidosaxion.com.ar` — registrado en NIC.ar, delegado a Cloudflare (ver sección 9) |
 | Código | `/srv/docker/pedidosaxion` (clon de `JP-Rev/Rivara-PedidosAxion`) |
 | Datos | `/srv/storage/pedidosaxion/` → `database/pedidosaxion.db` + `imagenes/` |
 | Puerto | `127.0.0.1:3022` (verificar que esté libre, paso 1) |
@@ -203,18 +203,28 @@ docker network inspect mail_net --format '{{range .Containers}}{{.Name}} {{end}}
 
 ## 7. Nginx del host y DNS
 
+Requisito: la zona `pedidosaxion.com.ar` activa en Cloudflare y el certificado Origin del dominio
+ya instalado. Las dos cosas se hacen una sola vez y están paso a paso en la **sección 9**.
+
 ```bash
-cp deploy/nginx/pedidosaxion-frodosoft.conf /etc/nginx/sites-available/pedidosaxion-frodosoft
-ln -s /etc/nginx/sites-available/pedidosaxion-frodosoft /etc/nginx/sites-enabled/pedidosaxion-frodosoft
+cp deploy/nginx/ssl-origen-pedidosaxion.conf /etc/nginx/snippets/
+cp deploy/nginx/pedidosaxion-com-ar.conf /etc/nginx/sites-available/pedidosaxion-com-ar
+ln -s /etc/nginx/sites-available/pedidosaxion-com-ar /etc/nginx/sites-enabled/pedidosaxion-com-ar
 nginx -t && systemctl reload nginx
 ```
 
-En Cloudflare: registro `CNAME pedidosaxion → frodosoft.com.ar`, **proxied** (nube naranja).
+🔴 `nginx -t` **antes** del reload, siempre: nginx es el proxy único del VPS y un error de sintaxis
+impide recargar y se lleva puestas todas las apps, no solo esta.
 
 ```bash
-curl -sI https://pedidosaxion.frodosoft.com.ar/ | head -1            # 200
-curl -s https://pedidosaxion.frodosoft.com.ar/api/health              # {"status":"ok"}
+sleep 3
+curl -sI https://pedidosaxion.com.ar/ | head -1            # 200
+curl -s  https://pedidosaxion.com.ar/api/health            # {"status":"ok"}
+curl -sI https://www.pedidosaxion.com.ar/ | head -1        # 301 a sin www
 ```
+
+El `sleep` no es decorativo: si el `curl` sale durante la ventana del reload, nginx puede
+contestarlo con un worker viejo y la respuesta llega vacía, lo que parece un error y no lo es.
 
 ## 8. Pruebas funcionales (desde el celular y la PC)
 
@@ -223,15 +233,23 @@ curl -s https://pedidosaxion.frodosoft.com.ar/api/health              # {"status
 2. Registrar un cliente de prueba con un mail real → tiene que llegar el mail de bienvenida.
    Si no llega: `docker compose exec api python -m app.probar_mail tu@mail.com` (muestra el error),
    y `docker compose logs --tail=50 api | grep -i mail`.
-3. «¿Olvidaste tu contraseña?» → el link del mail tiene que abrir `https://pedidosaxion.frodosoft.com.ar/restablecer?token=...`.
-4. Hacer un pedido como cliente → verlo en Órdenes como admin → autorizar, imprimir, procesar.
-5. Admin → Productos → Subir PDF → «Aplicar cambios» (ver sección 10 si falla).
-6. Cerrar sesión y volver a entrar: la cookie es `secure`, solo funciona por HTTPS.
+3. «¿Olvidaste tu contraseña?» → el link del mail tiene que abrir `https://pedidosaxion.com.ar/restablecer?token=...`
+   (si apunta a otro lado, `PUBLIC_URL` del `.env` quedó mal).
+4. **Pedir sin cuenta** (es como lo usa la mayoría): entrar sin iniciar sesión, armar el pedido,
+   escribir el nombre en el carrito y confirmar → tiene que aparecer en Órdenes con ese nombre.
+5. Hacer un pedido con sesión iniciada → verlo en Órdenes como admin → autorizar, imprimir, procesar.
+6. Admin → Productos → Subir PDF → «Aplicar cambios» (ver sección 10 si falla).
+7. Cerrar sesión y volver a entrar: la cookie es `secure`, solo funciona por HTTPS.
 
-## 9. Pasar al dominio propio `pedidosaxion.com.ar`
+## 9. El dominio propio `pedidosaxion.com.ar` (hecho el 03/12/2026)
 
-El dominio está registrado en **NIC.ar**. Nada de esto corta el servicio: hasta el paso 9.5 la app
-sigue respondiendo en `pedidosaxion.frodosoft.com.ar` como siempre.
+Así se dio de alta. Queda documentado para repetirlo con otro dominio y para entender por qué este
+proyecto tiene snippet TLS propio, a diferencia del resto de las apps del VPS.
+
+Durante la migración la app estuvo un día en `pedidosaxion.frodosoft.com.ar`, con el certificado
+wildcard compartido. **Ese subdominio ya no existe**: se eliminó en vez de dejarlo redirigiendo,
+porque vivió un día y nadie llegó a guardarlo. Si hiciera falta recrearlo, es un `CNAME` en la zona
+`frodosoft.com.ar` más un sitio de nginx con `include snippets/ssl-origen.conf`.
 
 El remitente de los mails **no se toca**: sale de la casilla de Rivara por su propio SMTP, no del
 relay del VPS, así que no depende del dominio del sitio.
@@ -326,23 +344,23 @@ curl -s  https://pedidosaxion.com.ar/api/health               # {"status":"ok"}
 curl -sI https://www.pedidosaxion.com.ar/ | head -2           # 301 a sin www
 ```
 
-### 9.6 El subdominio viejo redirige al nuevo
+### 9.6 Baja del subdominio de transición
 
-Recién cuando el dominio propio esté verificado:
+Con el dominio propio verificado:
 
 ```bash
-cd /srv/docker/pedidosaxion
-cp deploy/nginx/pedidosaxion-frodosoft-301.conf /etc/nginx/sites-available/pedidosaxion-frodosoft
+rm /etc/nginx/sites-enabled/pedidosaxion-frodosoft /etc/nginx/sites-available/pedidosaxion-frodosoft
 nginx -t && systemctl reload nginx
-curl -sI https://pedidosaxion.frodosoft.com.ar/ | head -2     # 301 al dominio nuevo
 ```
 
-Conviene dejarlo así **meses**: los clientes pueden tener el subdominio en favoritos o en la
-pantalla de inicio del celular, y los mails de recuperación ya enviados apuntan ahí.
+Y en Cloudflare, borrar el `CNAME pedidosaxion` de la zona `frodosoft.com.ar`.
 
-**Vuelta atrás** en cualquier punto: restaurar el sitio original del subdominio
-(`deploy/nginx/pedidosaxion-frodosoft.conf`), `nginx -t && systemctl reload nginx`, y dejar
-`PUBLIC_URL` como estaba.
+Si en una migración futura conviniera conservarlo, lo normal sería dejarlo redirigiendo con un
+`301` al dominio nuevo durante meses: los clientes suelen tener la dirección vieja en favoritos o
+en la pantalla de inicio del celular. Acá no aplicó porque el subdominio vivió un solo día.
+
+**Vuelta atrás** mientras el dominio nuevo no esté verificado: dejar `PUBLIC_URL` como estaba y no
+borrar el sitio del subdominio hasta el final.
 
 ## 10. Problemas conocidos
 
@@ -367,7 +385,11 @@ pantalla de inicio del celular, y los mails de recuperación ya enviados apuntan
   - `proyectos/pedidosaxion.md` con este esquema (stack, rutas, contenedores, `.env`, backups).
   - fila en la tabla «Proyectos alojados» del `README.md`.
   - el **3022** en la tabla de puertos de `vps/servidor-base.md` sección 5.
-  - copia del sitio en `nginx/pedidosaxion-frodosoft.conf`.
+  - copia del sitio en `nginx/pedidosaxion-com-ar.conf` y del snippet TLS propio
+    (`nginx/snippets/ssl-origen-pedidosaxion.conf`): es el primer proyecto del VPS con dominio
+    propio, así que no alcanza con el snippet compartido.
+  - en la tabla «Proyectos alojados», el acceso público es `https://pedidosaxion.com.ar/`, el
+    único que no es un subdominio de frodosoft.
   - en `vps/mail.md`, anotar que Pedidos Axion es la **excepción**: no usa el relay, manda por el
     SMTP de Rivara para que el remitente sea `rivaras-a@rivara.com.ar` (y por qué).
 - **Backups:** confirmar en la próxima corrida que aparecen la base y `imagenes/`
