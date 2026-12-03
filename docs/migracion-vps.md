@@ -228,18 +228,121 @@ curl -s https://pedidosaxion.frodosoft.com.ar/api/health              # {"status
 5. Admin → Productos → Subir PDF → «Aplicar cambios» (ver sección 10 si falla).
 6. Cerrar sesión y volver a entrar: la cookie es `secure`, solo funciona por HTTPS.
 
-## 9. Dominio propio (más adelante)
+## 9. Pasar al dominio propio `pedidosaxion.com.ar`
 
-Cuando se contrate el dominio (por ejemplo `pedidosaxion.com.ar`):
+El dominio está registrado en **NIC.ar**. Nada de esto corta el servicio: hasta el paso 9.5 la app
+sigue respondiendo en `pedidosaxion.frodosoft.com.ar` como siempre.
 
-1. Sumar la zona a Cloudflare y emitir un **certificado Origin para ese dominio** (el actual es solo
-   `*.frodosoft.com.ar`); un snippet TLS propio con esas rutas.
-2. Cambiar `server_name` en el sitio de nginx y `PUBLIC_URL` en el `.env`.
-3. `docker compose up -d` (no hace falta rebuild) y `nginx -t && systemctl reload nginx`.
-4. Dejar el subdominio viejo con un `return 301` al nuevo por un tiempo.
+El remitente de los mails **no se toca**: sale de la casilla de Rivara por su propio SMTP, no del
+relay del VPS, así que no depende del dominio del sitio.
 
-El remitente no se toca al cambiar de dominio: sale de la casilla de Rivara por su propio SMTP,
-no del relay del VPS.
+### 9.1 Agregar la zona en Cloudflare
+
+En Cloudflare: **Add a domain** → `pedidosaxion.com.ar` → plan **Free**. Al terminar da **dos
+nameservers** (del estilo `xxx.ns.cloudflare.com`). Anotarlos: son para el paso siguiente.
+
+Cloudflare va a importar los registros que encuentre; como el dominio es nuevo, probablemente no
+haya ninguno. No importa, los creamos en 9.3.
+
+### 9.2 Delegar el dominio en NIC.ar
+
+En [nic.ar](https://nic.ar), ingresando con CUIT y Clave Fiscal (autentica contra ARCA):
+
+1. En la lista de dominios, botón **DELEGAR** a la derecha de `pedidosaxion.com.ar`.
+2. **Borrar** los dos DNS que estén cargados (ícono de cesto).
+3. **+ Agregar una nueva delegación** y cargar los dos nameservers de Cloudflare, **uno por vez,
+   guardando cada uno**. Conviene **escribirlos a mano**: pegarlos suele dar error.
+   - El campo de IP va **vacío**: solo se completa si el nameserver pertenece al mismo dominio
+     que se está delegando (no es el caso).
+   - **No** usar «Autodelegar»: eso le pide a NIC que use *sus* servidores, justo lo contrario.
+4. 🔴 **EJECUTAR CAMBIOS.** Es el paso que más se olvida: sin eso no se aplica nada.
+
+Tarda entre 30 minutos y unas horas. Para verificar:
+
+```bash
+dig +short NS pedidosaxion.com.ar        # tienen que ser los de Cloudflare
+```
+
+### 9.3 Registros y modo SSL en Cloudflare
+
+Con la zona ya activa (Cloudflare avisa por mail), en **DNS → Records**:
+
+| Tipo | Nombre | Destino | Proxy |
+|---|---|---|---|
+| `A` | `@` | `179.198.127.11` | **Proxied** (naranja) |
+| `CNAME` | `www` | `pedidosaxion.com.ar` | **Proxied** (naranja) |
+
+Y en **SSL/TLS → Overview** de **esta zona**: modo **Full (strict)**. El modo es por zona, así que
+el de `frodosoft.com.ar` no se hereda. Con «Flexible» se arma un bucle de redirecciones, porque
+nginx escucha en 443 y el 80 solo redirige.
+
+### 9.4 Certificado Origin y snippet TLS en el VPS
+
+El certificado actual cubre `frodosoft.com.ar` y `*.frodosoft.com.ar`: **no sirve** para este
+dominio. En Cloudflare, **SSL/TLS → Origin Server → Create Certificate**, con los nombres
+`pedidosaxion.com.ar` y `*.pedidosaxion.com.ar`. La clave privada se muestra **una sola vez**.
+
+```bash
+mkdir -p /etc/ssl/cloudflare && chmod 700 /etc/ssl/cloudflare
+nano /etc/ssl/cloudflare/pedidosaxion.com.ar.pem    # bloque "Origin Certificate"
+nano /etc/ssl/cloudflare/pedidosaxion.com.ar.key    # bloque "Private key"
+chmod 600 /etc/ssl/cloudflare/*
+```
+
+Que el par coincida (las dos líneas tienen que dar el mismo hash):
+
+```bash
+openssl x509 -noout -modulus -in /etc/ssl/cloudflare/pedidosaxion.com.ar.pem | openssl md5
+openssl rsa  -noout -modulus -in /etc/ssl/cloudflare/pedidosaxion.com.ar.key | openssl md5
+```
+
+```bash
+cd /srv/docker/pedidosaxion && git pull
+cp deploy/nginx/ssl-origen-pedidosaxion.conf /etc/nginx/snippets/
+```
+
+### 9.5 Sitio de nginx y `PUBLIC_URL`
+
+```bash
+cd /srv/docker/pedidosaxion
+cp deploy/nginx/pedidosaxion-com-ar.conf /etc/nginx/sites-available/pedidosaxion-com-ar
+ln -s /etc/nginx/sites-available/pedidosaxion-com-ar /etc/nginx/sites-enabled/pedidosaxion-com-ar
+nginx -t && systemctl reload nginx
+```
+
+`PUBLIC_URL` en el `.env` (es lo que va en los links de los mails):
+
+```bash
+sed -i 's|^PUBLIC_URL=.*|PUBLIC_URL=https://pedidosaxion.com.ar|' .env
+grep ^PUBLIC_URL .env
+docker compose up -d          # sin --build: solo cambia una variable de entorno
+```
+
+Verificar:
+
+```bash
+curl -sI https://pedidosaxion.com.ar/ | head -1              # 200
+curl -s  https://pedidosaxion.com.ar/api/health               # {"status":"ok"}
+curl -sI https://www.pedidosaxion.com.ar/ | head -2           # 301 a sin www
+```
+
+### 9.6 El subdominio viejo redirige al nuevo
+
+Recién cuando el dominio propio esté verificado:
+
+```bash
+cd /srv/docker/pedidosaxion
+cp deploy/nginx/pedidosaxion-frodosoft-301.conf /etc/nginx/sites-available/pedidosaxion-frodosoft
+nginx -t && systemctl reload nginx
+curl -sI https://pedidosaxion.frodosoft.com.ar/ | head -2     # 301 al dominio nuevo
+```
+
+Conviene dejarlo así **meses**: los clientes pueden tener el subdominio en favoritos o en la
+pantalla de inicio del celular, y los mails de recuperación ya enviados apuntan ahí.
+
+**Vuelta atrás** en cualquier punto: restaurar el sitio original del subdominio
+(`deploy/nginx/pedidosaxion-frodosoft.conf`), `nginx -t && systemctl reload nginx`, y dejar
+`PUBLIC_URL` como estaba.
 
 ## 10. Problemas conocidos
 
